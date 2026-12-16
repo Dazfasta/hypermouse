@@ -691,7 +691,7 @@ class Win(Adw.ApplicationWindow):
         # batteri: namn, procent och om musen är inkopplad (döljs om ingen mus rapporterar batteri)
         self.batt = Gtk.Box(spacing=14, visible=False)
         self.update_battery()
-        GLib.timeout_add_seconds(30, self.update_battery)
+        GLib.timeout_add_seconds(3, self.update_battery)
         for name, fn in (("export-one", lambda *_: self.export(False)), ("export-all", lambda *_: self.export(True)),
                          ("import", lambda *_: self.do_import())):
             a = Gio.SimpleAction.new(name, None)
