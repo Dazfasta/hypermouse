@@ -1,0 +1,172 @@
+<div align="center">
+
+<img src="docs/logo.svg" width="112" alt="Hypermouse logo">
+
+# Hypermouse
+
+**Give every mouse button a new job – per game, per program – on Linux, Windows and macOS.**
+
+Keys, shortcuts, macros, turbo, tap/hold, hypershift, DPI and scripts in one clean app.
+Works with any mouse, from a 5-button office mouse to a 12-button MMO mouse.
+
+[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+![Linux](https://img.shields.io/badge/Linux-informational?logo=linux&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-informational?logo=windows&logoColor=white)
+![macOS](https://img.shields.io/badge/macOS-informational?logo=apple&logoColor=white)
+![GTK 4](https://img.shields.io/badge/GTK-4%20%2B%20libadwaita-4a86cf)
+![Wayland](https://img.shields.io/badge/Wayland-%26%20X11-success)
+[![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Dazfasta)
+
+<img src="docs/screenshots/1-buttons.png" width="780" alt="Hypermouse – buttons">
+
+</div>
+
+---
+
+## Why Hypermouse?
+
+Gaming mice come with heavy vendor software – or none at all if it's a budget mouse. On Linux and macOS you usually get nothing.
+Hypermouse gives you the features of Razer Synapse, Logitech G Hub and X-Mouse Button Control –
+**for any mouse, in one simple window**.
+
+| | Hypermouse | No app / editing configs by hand |
+|---|:---:|:---:|
+| Bindings switch automatically per program | ✅ | ⚙️ |
+| Learns your mouse – press a button and it shows up | ✅ | ❌ |
+| Macros with your own timing, turbo, tap/hold | ✅ | ⚙️ |
+| Hypershift (a second layer for every button) | ✅ | ⚙️ |
+| DPI per game (Razer, Logitech and more – Linux) | ✅ | ❌ |
+| Emergency stop, tray icon, backups | ✅ | ❌ |
+
+## Features
+
+Simple by default – everything extra lives behind **Settings → Advanced features**.
+
+**Everyone**
+- 🎮 **Profiles per program** – bindings follow the focused window. Or make a profile for *all programs*.
+- 🖱️ **Learns your mouse** – press a button and its row appears; only real mice are listed.
+- 🎯 **Pick window** – click *Pick window…*, switch to the game, done.
+- ⚡ **Common actions** – copy, paste, back/forward, tabs, play/pause, volume, screenshot …
+- ⌨️ **Any key or shortcut**, **mouse clicks** (incl. double click), or **disable** a button.
+- 🛑 **Emergency stop** – one shortcut turns everything off and on (`Ctrl+Alt+End` on GNOME).
+- 🔔 **Tray icon** and a short notice when a profile becomes active.
+- 🌍 **8 languages**, light and dark theme.
+
+**Advanced**
+- ⏱️ **Tap / hold** – a quick press does one thing, holding does another.
+- 🔒 **Hold down** – press once to keep a key held (auto-walk), press again to let go.
+- 📼 **Macros** – keys in order, with a fixed pause or **your own recorded timing**.
+- 🔁 **Turbo** – hold the button and the key repeats, 1–30 times per second.
+- 🧬 **Hypershift** – hold one button and every other button gets a second binding.
+- 🔀 **Switch profile** with a mouse button.
+- 🎚️ **DPI per profile** – back to normal when you leave the game (OpenRazer / libratbag).
+- 📝 **Type text** and **run commands or scripts**.
+- 💾 **Export / import** profiles to share them, plus **automatic backups**.
+
+## Screenshots
+
+| Tap / hold on one button | Profiles per program, hypershift and DPI | Settings |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/2-tap-hold-dialog.png" width="300"> | <img src="docs/screenshots/3-programs.png" width="300"> | <img src="docs/screenshots/4-settings.png" width="300"> |
+
+## Install
+
+### Windows 10 / 11
+
+1. Download **[Hypermouse-Windows.zip](https://github.com/Dazfasta/hypermouse/releases/latest/download/Hypermouse-Windows.zip)** and unzip it anywhere.
+2. Run **Hypermouse.exe**. No installer and no admin rights needed – it lives in the tray.
+
+Windows SmartScreen may warn because the app is new and unsigned: click **More info → Run anyway**.
+Mice whose side buttons send *keyboard keys* (many MMO and budget mice) need the free
+Interception driver – Hypermouse offers to install it under **Settings → Mice**.
+
+### macOS 13 or newer (Apple silicon and Intel)
+
+1. Download **[Hypermouse-macOS.zip](https://github.com/Dazfasta/hypermouse/releases/latest/download/Hypermouse-macOS.zip)**, unzip it and move **Hypermouse** to **Applications**.
+2. The app is not notarized yet: the first time, **right-click → Open → Open**
+   (or System Settings → Privacy & Security → **Open Anyway**).
+3. Allow Hypermouse under **System Settings → Privacy & Security → Accessibility**,
+   and under **Input Monitoring** if your mouse sends keys. The app shows you where.
+
+It lives in the menu bar. Build it yourself with `mac/build.sh` (needs only `xcode-select --install`).
+
+### Linux – any distribution (one line)
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Dazfasta/hypermouse/main/install.sh | bash
+```
+
+The installer uses your package manager (apt, dnf, zypper or pacman) for the dependencies,
+installs [xremap](https://github.com/xremap/xremap) if you don't have it (the *full* build that works on every desktop),
+and on GNOME also the xremap Shell extension. Then **log out and in again** and open **Hypermouse** from your app menu.
+Move your mouse – it is switched on automatically.
+
+Uninstall: `curl -fsSL https://raw.githubusercontent.com/Dazfasta/hypermouse/main/install.sh | bash -s -- --uninstall`
+
+### Linux – Arch (AUR)
+
+```sh
+yay -S hypermouse
+```
+
+### Linux – from source
+
+```sh
+git clone https://github.com/Dazfasta/hypermouse && cd hypermouse && ./install.sh
+```
+
+### Linux compatibility
+
+Hypermouse needs **libadwaita 1.5 or newer** – Ubuntu 24.04+, Linux Mint 22+, Fedora 40+, Debian 13+,
+openSUSE Tumbleweed, Arch / Manjaro / EndeavourOS / CachyOS and other up-to-date distributions.
+
+| Desktop | Status | Window detection |
+|---|---|---|
+| GNOME (Wayland) | ✅ tested | xremap GNOME extension (installed for you) |
+| KDE Plasma | 🧪 should work – please report | `kdotool` if installed, otherwise from xremap |
+| Hyprland | 🧪 should work – please report | `hyprctl` |
+| Sway / wlroots | 🧪 should work – please report | `swaymsg` |
+| niri | 🧪 should work – please report | `niri msg` |
+| X11 (Xfce, Cinnamon, MATE …) | 🧪 should work – please report | `xprop` |
+
+Something not working on your setup? [Open an issue](https://github.com/Dazfasta/hypermouse/issues) –
+it gets fixed quickly.
+
+> **MMO mice** (Razer Naga, Logitech G600 …): the installer adds you to the `input` group so the side keypad works.
+
+## How it works
+
+**Windows:** a low-level mouse hook catches the buttons and sends keys with `SendInput`. Profiles: `%APPDATA%\Hypermouse\profiles.json`.
+**macOS:** a Quartz event tap (Accessibility permission) does the same. Profiles: `~/Library/Application Support/Hypermouse/profiles.json`.
+The profile file format is the same everywhere, so you can export on one system and import on another.
+
+**Linux:** your profiles live in `~/.config/hypermouse/profiles.json`. Hypermouse turns them into an xremap config
+and runs xremap as a user service on **only the mice you chose** – your keyboard is never touched.
+A small helper shows the tray icon, sets DPI, and makes sure turbo, held keys and hypershift stop
+when you leave a program.
+
+```sh
+hypermouse --toggle        # emergency stop: all bindings off / on
+hypermouse --next-profile  # switch to the next profile for the current program
+```
+
+## A note on online games
+
+Changing which key a button sends is harmless. **Macros, turbo and hold-down** do several things per
+press and can break the rules of some online games – check the game's rules first.
+
+## Contributing
+
+Translations, desktop support and bug reports are very welcome – see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Support the project
+
+Hypermouse is free and open source. If it makes your mouse better, you can support it:
+
+<a href="https://github.com/sponsors/Dazfasta"><img src="https://img.shields.io/badge/Sponsor-%E2%9D%A4-db61a2?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub"></a>
+
+⭐ **Starring the repository** also helps others find it.
+
+## License
+
+[GPL-3.0-or-later](LICENSE)

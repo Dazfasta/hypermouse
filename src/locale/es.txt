@@ -1,0 +1,260 @@
+Predeterminado
+Acción
+Clic
+Desactivado
+Siguiente perfil
+Botón normal
+Elegir
+Elegir de una lista
+Pulsa una tecla…
+Acción común
+Tecla o atajo
+Clic del ratón
+No hacer nada (desactivar botón)
+Toque / mantener (dos acciones)
+Mantener pulsada (pulsa otra vez para soltar)
+Macro (varias teclas)
+Turbo (mantener = repetir)
+Escribir texto
+Cambiar al siguiente perfil
+Ejecutar comando / script
+Cancelar
+Guardar
+Hace
+Letras a–z, números, espacio, . , ! y salto de línea.
+Texto a escribir
+Una pulsación rápida hace una cosa; mantener el botón hace otra.
+Toque
+Mantener
+Mantener más de (ms)
+Pulsa una vez y la tecla se queda pulsada (ideal para caminar automático). 
+Pulsa otra vez para soltar.
+Mantiene pulsada
+Cambia entre los perfiles del programa en el que estás. 
+Crea varios perfiles para el mismo programa para usarlo.
+El botón no hace nada en los programas de este perfil.
+Haz clic en el botón y luego pulsa la tecla o combinación.
+Envía
+Teclas en orden
+Haz clic en Grabar y pulsa las teclas una tras otra. 
+Esc o Detener termina la grabación.
+Grabar
+Quitar última tecla
+Borrar
+Grabar mis pausas
+Mantiene las pausas tal como pulsas las teclas
+Pausa entre teclas (ms)
+Mientras mantienes el botón del ratón, la tecla se pulsa una y 
+otra vez, como un botón turbo. Se detiene al soltar.
+Repite
+Pulsaciones por segundo
+Ejecuta un comando o un archivo de script al pulsar el botón 
+(con bash, como tú).
+Comando
+Elegir un archivo de script
+Elegir tecla
+Pulsa teclas…
+Aún no hay teclas
+Detener
+Elegir un script
+No compatible: 
+Restablecer todo
+Devolver todos los botones de este perfil a lo predeterminado
+Exportar este perfil…
+Exportar todos los perfiles…
+Importar perfiles…
+Guardar / cargar perfiles
+Botones
+Programas
+Ajustes
+Perfil
+Nuevo perfil
+Renombrar perfil
+Eliminar perfil
+Botón Hypershift
+Mantenlo para dar a cada otro botón una segunda función
+Se aplica a
+Añadir programa
+Las funciones de este perfil solo funcionan en estos programas. 
+En el resto, los botones funcionan como siempre.
+Perfil activado
+Desactívalo para conservar el perfil sin usarlo
+Todos los programas
+Usar este perfil en todas partes (los perfiles de programa tienen prioridad en sus programas)
+Hypershift
+Velocidad del ratón (DPI)
+DPI en este perfil
+0 = no cambiar. Vuelve a lo normal al salir del programa.
+Ratones
+Las funciones solo se aplican a los ratones activados aquí. 
+Mueve un ratón para que aparezca.
+Capa
+Normal
+Botones laterales 1–12 (ratones MMO)
+Pulsa un botón del ratón y su fila se ilumina. Haz clic en una función para elegir una tecla, 
+una macro, turbo o un script. ↺ = predeterminado.
+Botón {}
+Rueda y otros botones
+Asignar desplazamiento arriba/abajo reemplaza el desplazamiento normal en ese programa.
+Pulsa un botón de tu ratón (o desplaza la rueda) y aparecerá aquí.
+Desplazar arriba
+Desplazar abajo
+Inclinar rueda a la izquierda
+Inclinar rueda a la derecha
+Botón central
+Botón atrás
+Botón adelante
+Botón extra (adelante)
+Botón extra (atrás)
+Botón extra (tarea)
+Apariencia
+Seguir el sistema
+Claro
+Oscuro
+Tema
+Idioma
+Se aplica la próxima vez que abras Hypermouse
+General
+Aviso cuando un perfil se activa
+Mostrar en la bandeja
+Icono en la barra superior con encendido/apagado rápido
+Iniciar al iniciar sesión
+Activar las funciones del ratón automáticamente al iniciar sesión
+Atajo de parada de emergencia
+Apaga y enciende todas las funciones del ratón
+Añade un atajo de teclado en los ajustes de tu escritorio que ejecute: hypermouse --toggle
+Avanzado
+Funciones avanzadas
+Hypershift, toque/mantener, macros, turbo, scripts, DPI y más
+Velocidad normal del ratón
+DPI normal
+Se usa fuera de los perfiles con DPI propio. 0 = recordar lo que tenía el ratón.
+Valores por defecto para nuevas funciones
+Pulsaciones turbo por segundo
+Pausa de macro entre teclas (ms)
+Copias de seguridad
+Copias de seguridad automáticas
+Guarda las 10 últimas versiones de tus perfiles. Restaura con Importar en el menú ⋮.
+Abrir carpeta de copias
+Servicio
+En marcha
+Detenido
+Guardado
+No se pudo guardar: {}
+Tecla Hypershift
+Perfil desactivado
+Se aplica a todos los programas
+Se aplica a los programas elegidos
+Aún no hay programas
+Añade uno con + – si no, el perfil no se usa
+Quitar programa
+Volver a lo predeterminado
+Ya existe un perfil con ese nombre
+Perfil creado – elige sus programas en Programas
+¿Cómo se llama el juego o programa?
+Crear
+Renombrado
+Renombrar
+Nuevo nombre del perfil:
+¿Eliminar el perfil {}?
+Se quitan sus funciones. Los botones funcionan como siempre en esos programas.
+Eliminar
+Perfil eliminado
+Programa quitado
+Programa añadido
+Elige entre lo que está abierto ahora. Inicia el juego primero si no aparece.
+Escribe la clase de ventana del programa (tu escritorio no deja que Hypermouse liste ventanas
+ – instala kdotool en KDE
+No se encontraron ventanas abiertas
+¿Falta? Escribe aquí el nombre de la ventana
+Elegir ventana…
+Añadir
+Haz clic ahora en la ventana del programa…
+Ninguna ventana elegida – cambia al programa en 3 segundos
+Añadido: {}
+¿Restablecer todas las funciones de {}?
+¿Restablecer todas las funciones de {} (capa Hypershift)?
+Todos los botones vuelven a funcionar como siempre en los programas de este perfil.
+Todo vuelve a lo predeterminado
+Nuevo botón: {}
+Desactivado
+Hypershift (mantén {})
+Mientras mantienes este botón, los demás usan sus funciones Hypershift. 
+El botón en sí deja de hacer cualquier otra cosa en este perfil.
+Usar
+Hypershift: {}
+desactivado
+Exportar perfiles
+{} perfil(es) exportado(s)
+No se pudo exportar: {}
+Importar perfiles
+{} perfil(es) importado(s)
+No se pudo importar: {}
+Pulsa la nueva combinación (con Ctrl, Alt o Super). Esc cancela.
+Parada de emergencia: {}
+No conectado ahora
+Ratón encontrado: {}
+Ratones actualizados
+Ningún ratón elegido – las funciones están desactivadas
+Hypershift (mantén
+xremap no está instalado. Instala el paquete xremap para tu escritorio (ver README).
+Sin acceso a tu ratón. Cierra sesión y vuelve a entrar tras instalar (o ejecuta: sudo usermod -aG input $USER).
+Algunos botones de tu ratón están bloqueados (teclado lateral). Ejecuta: sudo usermod -aG input $USER 
+– luego cierra sesión y vuelve a entrar.
+Sin acceso a /dev/uinput. Cierra sesión y vuelve a entrar tras instalar (la regla udev de Hypermouse da acceso).
+Copiar
+Pegar
+Cortar
+Deshacer
+Rehacer
+Seleccionar todo
+Atrás (navegador, archivos)
+Adelante (navegador, archivos)
+Nueva pestaña
+Cerrar pestaña
+Reabrir pestaña cerrada
+Pestaña siguiente
+Pestaña anterior
+Recargar
+Acercar
+Alejar
+Reproducir / pausar
+Pista siguiente
+Pista anterior
+Subir volumen
+Bajar volumen
+Silenciar
+Captura de pantalla
+Cambiar de ventana
+Vista general / menú de apps
+Bloquear pantalla
+Enter
+Escape
+Supr
+Clic izquierdo
+Doble clic
+Clic derecho
+Clic central
+Toque: {} · Mantener: {}
+Mantener pulsada: {}
+Macro: {}
+Turbo: {} ({}/s)
+Texto: {}
+Script: {}
+Ningún perfil activo
+Funciones del ratón activadas
+Avisos de perfil
+Abrir Hypermouse
+Las funciones del ratón están DESACTIVADAS
+Activo: {}
+Perfil {} activo
+Tus funciones del ratón para este programa están activadas.
+Hypermouse DESACTIVADO
+Hypermouse ACTIVADO
+Todas las funciones del ratón están desactivadas. Pulsa el atajo otra vez para activarlas.
+Tus funciones del ratón vuelven a estar activas.
+Solo hay un perfil para este programa.
+Perfil cambiado.
+Otros botones de tu ratón
+Botones que tu ratón envía como teclas (común en ratones económicos). Pulsa uno y aparecerá aquí.
+Tecla del ratón {}

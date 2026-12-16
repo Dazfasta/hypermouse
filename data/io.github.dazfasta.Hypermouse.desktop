@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Hypermouse
+GenericName=Mouse button configurator
+Comment=Custom mouse buttons per program: keys, macros, turbo, hypershift and scripts
+Exec=hypermouse
+Icon=io.github.dazfasta.Hypermouse
+Terminal=false
+Categories=Settings;HardwareSettings;Utility;
+Keywords=mouse;buttons;remap;macro;turbo;mmo;gaming;xremap;
+StartupNotify=true

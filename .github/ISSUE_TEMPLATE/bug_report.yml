@@ -1,0 +1,29 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Desktop
+      placeholder: GNOME 49 Wayland / KDE Plasma 6 / Hyprland …
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Distribution and xremap package
+      placeholder: Arch Linux, xremap-gnome-bin 0.15
+  - type: input
+    attributes:
+      label: Mouse
+      placeholder: Razer Naga V2 Pro
+  - type: textarea
+    attributes:
+      label: Log
+      description: Output of `journalctl --user -u hypermouse -u hypermouse-tray -n 50`
+      render: text

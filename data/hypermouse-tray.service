@@ -1,0 +1,12 @@
+[Unit]
+Description=Hypermouse – tray icon, profile notices and safety
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/python3 -I @LIB@/hm-tray.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

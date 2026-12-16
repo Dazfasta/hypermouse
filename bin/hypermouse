@@ -1,0 +1,5 @@
+#!/bin/sh
+# Hypermouse launcher.  hypermouse            -> open the app
+#                       hypermouse --toggle   -> turn all bindings off/on (emergency stop)
+LIB="${HYPERMOUSE_LIB:-/usr/share/hypermouse}"
+exec /usr/bin/python3 -I "$LIB/hypermouse.py" "$@"

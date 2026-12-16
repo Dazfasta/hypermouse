@@ -1,0 +1,8 @@
+post_install() {
+  udevadm control --reload-rules 2>/dev/null
+  udevadm trigger --subsystem-match=input --subsystem-match=misc 2>/dev/null
+  echo ">>> Hypermouse needs an xremap build for your desktop, e.g. xremap-gnome-bin,"
+  echo ">>> xremap-kde-bin, xremap-hypr-bin, xremap-wlroots-bin or xremap-x11-bin (AUR)."
+  echo ">>> MMO mice (side keypad) also need: sudo usermod -aG input \$USER  – then log in again."
+}
+post_upgrade() { post_install; }
