@@ -363,10 +363,10 @@ class KeyPicker(Gtk.Box):
 
 class BindDialog(Adw.Dialog):
     BASIC = [("action", _("Common action")), ("key", _("Key or shortcut")), ("click", _("Mouse click")),
-             ("disable", _("Do nothing (disable button)"))]
+             ("disable", _("Do nothing (disable button)")), ("script", _("Run command / script"))]
     ADVANCED = [("taphold", _("Tap / hold (two actions)")), ("toggle", _("Hold down (press again to let go)")),
                 ("macro", _("Macro (several keys)")), ("turbo", _("Turbo (hold = repeat)")), ("text", _("Type text")),
-                ("nextprofile", _("Switch to next profile")), ("script", _("Run command / script"))]
+                ("nextprofile", _("Switch to next profile"))]
 
     def __init__(self, title, value, allow_turbo, on_save):
         super().__init__(title=title, content_width=460)

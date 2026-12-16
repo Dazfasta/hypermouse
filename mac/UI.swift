@@ -459,9 +459,9 @@ struct BindSheet: View {
     let allowHold: Bool
     var done: (Any?) -> Void
     @Environment(\.dismiss) var dismiss
-    static let basic = [("action", "Common action"), ("key", "Key or shortcut"), ("click", "Mouse click"), ("disable", "Do nothing (disable button)")]
-    static let advanced = [("taphold", "Tap / s.hold (two actions)"), ("toggle", "Hold down (press again to let go)"), ("macro", "Macro (several keys)"),
-                           ("turbo", "Turbo (s.hold = repeat)"), ("text", "Type text"), ("nextprofile", "Switch to next profile"), ("script", "Run command / script")]
+    static let basic = [("action", "Common action"), ("key", "Key or shortcut"), ("click", "Mouse click"), ("disable", "Do nothing (disable button)"), ("script", "Run command / script")]
+    static let advanced = [("taphold", "Tap / hold (two actions)"), ("toggle", "Hold down (press again to let go)"), ("macro", "Macro (several keys)"),
+                           ("turbo", "Turbo (hold = repeat)"), ("text", "Type text"), ("nextprofile", "Switch to next profile")]
     var types: [(String, String)] {
         let t = J.type(value)
         return BindSheet.basic + BindSheet.advanced.filter { (Model.setB("advanced") || $0.0 == t) && (allowHold || ($0.0 != "turbo" && $0.0 != "taphold")) }
@@ -477,7 +477,7 @@ struct BindSheet: View {
                 case "click":
                     Picker(T("Click"), selection: $s.clickId) { ForEach(Model.clicks, id: \.0) { Text(T($0.1)).tag($0.0) } }
                 case "key":
-                    Section { LabeledContent(T("Sends")) { capButton("key", $s.key) } } footer: { Text(T("Click the button, then press the s.key or combination.")) }
+                    Section { LabeledContent(T("Sends")) { capButton("key", $s.key) } } footer: { Text(T("Click the button, then press the key or combination.")) }
                 case "text":
                     Section { TextField(T("Text to type"), text: $s.text) } footer: { Text(T("Text to type") + " (\\n = Enter)") }
                 case "disable":
@@ -492,7 +492,7 @@ struct BindSheet: View {
                     } footer: { Text(T("A quick press does one thing, holding the button does another.")) }
                 case "toggle":
                     Section { LabeledContent(T("Holds down")) { KeyPicker(value: $s.tog, allowClicks: false, capturing: $s.capturing, id: "tog") } }
-                        footer: { Text(T("Press once and the s.key stays held down (great for auto-walk). ") + T("Press again to let go.")) }
+                        footer: { Text(T("Press once and the key stays held down (great for auto-walk). ") + T("Press again to let go.")) }
                 case "macro":
                     Section {
                         Text(s.steps.isEmpty ? (s.capturing == "macro" ? T("Press keys…") : T("No keys yet")) : s.steps.map { Model.pretty($0) }.joined(separator: " → "))
@@ -501,7 +501,7 @@ struct BindSheet: View {
                             Text(T("Keys in order")); Spacer()
                             Button(s.capturing == "macro" ? T("Stop") : T("Record")) { s.capturing == "macro" ? stopCap() : record() }
                                 .tint(s.capturing == "macro" ? .red : nil).buttonStyle(.borderedProminent)
-                            Button { if !s.steps.isEmpty { s.steps.removeLast() }; while s.delays.count > max(0, s.steps.count - 1) { s.delays.removeLast() } } label: { Image(systemName: "delete.left") }.help(T("Remove s.last key"))
+                            Button { if !s.steps.isEmpty { s.steps.removeLast() }; while s.delays.count > max(0, s.steps.count - 1) { s.delays.removeLast() } } label: { Image(systemName: "delete.left") }.help(T("Remove last key"))
                             Button { s.steps.removeAll(); s.delays.removeAll() } label: { Image(systemName: "xmark") }.help(T("Clear"))
                         }
                         Toggle(isOn: $s.timed) { VStack(alignment: .leading) { Text(T("Record my pauses")); Text(T("Keep the pauses exactly as you press the keys")).font(.caption).foregroundStyle(.secondary) } }.toggleStyle(.switch)
@@ -511,7 +511,7 @@ struct BindSheet: View {
                     Section {
                         LabeledContent(T("Repeats")) { capButton("turbo", $s.tkey) }
                         LabeledContent(T("Presses per second")) { Stepper("\(Int(s.rate))", value: $s.rate, in: 1...30) }
-                    } footer: { Text(T("While you s.hold the mouse button, the s.key is pressed again and ") + T("again – like a turbo button. It stops when you let go.")) }
+                    } footer: { Text(T("While you hold the mouse button, the key is pressed again and ") + T("again – like a turbo button. It stops when you let go.")) }
                 default:
                     Section { TextField(T("Command"), text: $s.cmd)
                         Button(T("Choose a script file")) { let p = NSOpenPanel(); if p.runModal() == .OK, let u = p.url { s.cmd = "'" + u.path + "'" } }
@@ -531,7 +531,7 @@ struct BindSheet: View {
         .onChange(of: s.kind) { _ in stopCap(); s.err = "" }
     }
     func capButton(_ id: String, _ b: Binding<Any?>) -> some View {
-        Button(s.capturing == id ? T("Press a s.key…") : (b.wrappedValue == nil ? T("Choose key") : Model.pretty(b.wrappedValue))) {
+        Button(s.capturing == id ? T("Press a key…") : (b.wrappedValue == nil ? T("Choose key") : Model.pretty(b.wrappedValue))) {
             s.capturing = id
             KeyCapture.start { c in KeyCapture.stop(); s.capturing = nil; if let c = c { b.wrappedValue = c } }
         }
@@ -789,6 +789,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         if TestMode.selftest { TestMode.run(); return }
         if let p = TestMode.clickAt { TestMode.click(p); NSApp.terminate(nil); return }
+        if let k = TestMode.keysArg { TestMode.keys(k); NSApp.terminate(nil); return }
         if !CommandLine.arguments.contains("--background") { showWindow() }
         if let d = TestMode.shotsDir { TestMode.shots(d) }
     }

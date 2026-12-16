@@ -791,10 +791,10 @@ class KeyPicker : FlowLayoutPanel {
 class BindDialog : Form {
     public object Result;
     public object Cap;   // "key" | "macro" | "turbo" | KeyPicker
-    static readonly string[][] Basic = { new[] { "action", "Common action" }, new[] { "key", "Key or shortcut" }, new[] { "click", "Mouse click" }, new[] { "disable", "Do nothing (disable button)" } };
+    static readonly string[][] Basic = { new[] { "action", "Common action" }, new[] { "key", "Key or shortcut" }, new[] { "click", "Mouse click" }, new[] { "disable", "Do nothing (disable button)" }, new[] { "script", "Run command / script" } };
     static readonly string[][] Advanced = { new[] { "taphold", "Tap / hold (two actions)" }, new[] { "toggle", "Hold down (press again to let go)" },
         new[] { "macro", "Macro (several keys)" }, new[] { "turbo", "Turbo (hold = repeat)" }, new[] { "text", "Type text" },
-        new[] { "nextprofile", "Switch to next profile" }, new[] { "script", "Run command / script" } };
+        new[] { "nextprofile", "Switch to next profile" } };
     List<string[]> types = new List<string[]>();
     ComboBox kind, act, clk;
     Dictionary<string, Panel> panels = new Dictionary<string, Panel>();

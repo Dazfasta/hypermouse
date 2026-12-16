@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- "Run command / script" is now a normal choice for every button (no need to switch on advanced features)
+- macOS: fixed some untranslated texts in the button dialog
+
 ## 1.0.0 – first release
 
 - Profiles per program (or for all programs), switching automatically with the focused window
