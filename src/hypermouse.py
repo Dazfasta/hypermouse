@@ -689,8 +689,7 @@ class Win(Adw.ApplicationWindow):
         menu.append(_("Import profiles…"), "win.import")
         hb.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text=_("Save / load profiles")))
         # batteri: namn, procent och om musen är inkopplad (döljs om ingen mus rapporterar batteri)
-        self.batt = Gtk.Box(spacing=14, visible=False, margin_end=6)
-        hb.pack_end(self.batt)
+        self.batt = Gtk.Box(spacing=14, visible=False)
         self.update_battery()
         GLib.timeout_add_seconds(30, self.update_battery)
         for name, fn in (("export-one", lambda *_: self.export(False)), ("export-all", lambda *_: self.export(True)),
@@ -703,8 +702,7 @@ class Win(Adw.ApplicationWindow):
         page = Adw.PreferencesPage()        # Buttons
         page_prog = Adw.PreferencesPage()   # Programs
         page_set = Adw.PreferencesPage()    # Settings
-        wtitle = Adw.WindowTitle(title=_("Buttons"))
-        hb.set_title_widget(wtitle)
+        hb.set_title_widget(self.batt)     # mitten: batteri i stället för sidans namn (flikarna visar var man är)
         # flikar till vänster
         side = Gtk.ListBox(css_classes=["navigation-sidebar"])
         tabs = [("buttons", _("Buttons"), "input-mouse-symbolic", page),
@@ -722,7 +720,6 @@ class Win(Adw.ApplicationWindow):
                 return
             name, label = tabs[row.get_index()][:2]
             stack.set_visible_child_name(name)
-            wtitle.set_title(label)
             self.reset_all.set_visible(name == "buttons")
         side.connect("row-selected", on_tab)
         side.select_row(side.get_row_at_index(0))
