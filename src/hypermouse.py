@@ -405,7 +405,7 @@ class KeyPicker(Gtk.Box):
     def __init__(self, dialog, value, allow_self=False, allow_clicks=True):
         super().__init__(css_classes=["linked"], valign=Gtk.Align.CENTER)
         self.dialog, self.value = dialog, value
-        self.btn = Gtk.Button()
+        self.btn = Gtk.Button(tooltip_text=_("Click, then press a key or mouse button"))
         self.btn.connect("clicked", lambda *_: dialog.start_capture(self))
         self.append(self.btn)
         lb = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
@@ -466,7 +466,8 @@ class BindDialog(Adw.Dialog):
         page = Adw.PreferencesPage()
 
         g = Adw.PreferencesGroup()
-        self.combo = Adw.ComboRow(title=_("Action"), model=Gtk.StringList.new([_(x[1]) for x in self.types]))
+        self.combo = Adw.ComboRow(title=_("Action"), model=Gtk.StringList.new([_(x[1]) for x in self.types]),
+                                  tooltip_text=_("What this mouse button should do"))
         idx = [x[0] for x in self.types].index(t) if t in [x[0] for x in self.types] else 0
         self.combo.set_selected(idx)
         self.combo.connect("notify::selected", lambda *_: self.show_kind())
@@ -476,6 +477,7 @@ class BindDialog(Adw.Dialog):
         # färdig handling
         self.g_action = Adw.PreferencesGroup()
         self.act = Adw.ComboRow(title=_("Does"), model=Gtk.StringList.new([_(a[1]) for a in ACTIONS]),
+                                tooltip_text=_("Pick a common action, like copy, volume or screenshot"),
                                 enable_search=True)
         ids = [a[0] for a in ACTIONS]
         self.act.set_selected(ids.index(vd["id"]) if t == "action" and vd.get("id") in ids else 0)
@@ -484,7 +486,8 @@ class BindDialog(Adw.Dialog):
 
         # musklick
         self.g_click = Adw.PreferencesGroup()
-        self.clk = Adw.ComboRow(title=_("Click"), model=Gtk.StringList.new([_(c[1]) for c in CLICKS]))
+        self.clk = Adw.ComboRow(title=_("Click"), model=Gtk.StringList.new([_(c[1]) for c in CLICKS]),
+                                tooltip_text=_("Which mouse click the button sends"))
         cids = [c[0] for c in CLICKS]
         self.clk.set_selected(cids.index(vd["click"]) if t == "click" and vd.get("click") in cids else 1)
         self.g_click.add(self.clk)
@@ -492,23 +495,24 @@ class BindDialog(Adw.Dialog):
 
         # text
         self.g_text = Adw.PreferencesGroup(description=_("Letters a–z, digits, space, . , ! and new line."))
-        self.txt = Adw.EntryRow(title=_("Text to type"))
+        self.txt = Adw.EntryRow(title=_("Text to type"), tooltip_text=_("This text is typed when you press the button"))
         self.txt.set_text(vd.get("text", "").replace("\n", "\\n") if t == "text" else "")
         self.g_text.add(self.txt)
         page.add(self.g_text)
 
         # kort / långt tryck
         self.g_taphold = Adw.PreferencesGroup(description=_("A quick press does one thing, holding the button does another."))
-        r = Adw.ActionRow(title=_("Tap"))
+        r = Adw.ActionRow(title=_("Tap"), tooltip_text=_("What happens on a quick press"))
         self.tap = KeyPicker(self, vd.get("tap", "self") if t == "taphold" else "self", allow_self=True)
         r.add_suffix(self.tap)
         self.g_taphold.add(r)
-        r = Adw.ActionRow(title=_("Hold"))
+        r = Adw.ActionRow(title=_("Hold"), tooltip_text=_("What happens when you hold the button"))
         self.hold = KeyPicker(self, vd.get("hold") if t == "taphold" else None)
         r.add_suffix(self.hold)
         self.g_taphold.add(r)
         self.hold_ms = Adw.SpinRow.new_with_range(100, 1500, 50)
         self.hold_ms.set_title(_("Hold longer than (ms)"))
+        self.hold_ms.set_tooltip_text(_("How long you hold before it counts as a hold. 1000 ms = 1 second."))
         self.hold_ms.set_value(int(vd.get("ms", 300)) if t == "taphold" else 300)
         self.g_taphold.add(self.hold_ms)
         page.add(self.g_taphold)
@@ -516,7 +520,7 @@ class BindDialog(Adw.Dialog):
         # håll nere
         self.g_toggle = Adw.PreferencesGroup(description=_("Press once and the key stays held down (great for auto-walk). ") +
                                                          _("Press again to let go."))
-        r = Adw.ActionRow(title=_("Holds down"))
+        r = Adw.ActionRow(title=_("Holds down"), tooltip_text=_("This key stays pressed until you press the button again"))
         self.tog = KeyPicker(self, vd.get("key") if t == "toggle" else None, allow_clicks=False)
         r.add_suffix(self.tog)
         self.g_toggle.add(r)
@@ -534,7 +538,7 @@ class BindDialog(Adw.Dialog):
         # tangent
         self.g_key = Adw.PreferencesGroup(description=_("Click the button, then press the key or combination."))
         r = Adw.ActionRow(title=_("Sends"))
-        self.key_btn = Gtk.Button(valign=Gtk.Align.CENTER)
+        self.key_btn = Gtk.Button(valign=Gtk.Align.CENTER, tooltip_text=_("Click, then press the key or shortcut to send"))
         self.key_btn.connect("clicked", lambda *_: self.start_capture("key"))
         r.add_suffix(self.key_btn)
         self.g_key.add(r)
@@ -546,7 +550,8 @@ class BindDialog(Adw.Dialog):
                                                         _("Esc or Stop ends the recording."))
         self.steps_row = Adw.ActionRow(title="", subtitle_lines=3)
         self.steps_row.set_title_lines(4)
-        self.rec_btn = Gtk.Button(label=_("Record"), valign=Gtk.Align.CENTER)
+        self.rec_btn = Gtk.Button(label=_("Record"), valign=Gtk.Align.CENTER,
+                                  tooltip_text=_("Start recording, then press the keys in order"))
         self.rec_btn.connect("clicked", self.toggle_record)
         undo = Gtk.Button(icon_name="edit-undo-symbolic", tooltip_text=_("Remove last key"), valign=Gtk.Align.CENTER)
         undo.add_css_class("flat")
@@ -566,6 +571,7 @@ class BindDialog(Adw.Dialog):
         self.g_macro.add(self.timed)
         self.delay = Adw.SpinRow.new_with_range(0, 2000, 10)
         self.delay.set_title(_("Pause between keys (ms)"))
+        self.delay.set_tooltip_text(_("Wait time between the keys. 1000 ms = 1 second."))
         self.delay.set_value(int(vd.get("delay", 50)) if t == "macro" else int(SETTINGS.get("macro_delay", 50)))
         self.delay.set_visible(not self.delays)
         self.g_macro.add(self.delay)
@@ -575,12 +581,13 @@ class BindDialog(Adw.Dialog):
         self.g_turbo = Adw.PreferencesGroup(description=_("While you hold the mouse button, the key is pressed again and ") +
                                                         _("again – like a turbo button. It stops when you let go."))
         r = Adw.ActionRow(title=_("Repeats"))
-        self.tkey_btn = Gtk.Button(valign=Gtk.Align.CENTER)
+        self.tkey_btn = Gtk.Button(valign=Gtk.Align.CENTER, tooltip_text=_("Click, then press the key to repeat"))
         self.tkey_btn.connect("clicked", lambda *_: self.start_capture("turbo"))
         r.add_suffix(self.tkey_btn)
         self.g_turbo.add(r)
         self.rate = Adw.SpinRow.new_with_range(1, 30, 1)
         self.rate.set_title(_("Presses per second"))
+        self.rate.set_tooltip_text(_("How fast the key repeats while you hold the button"))
         self.rate.set_value(int(vd.get("rate", 10)) if t == "turbo" else int(SETTINGS.get("turbo_rate", 10)))
         self.g_turbo.add(self.rate)
         page.add(self.g_turbo)
@@ -588,7 +595,7 @@ class BindDialog(Adw.Dialog):
         # skript
         self.g_script = Adw.PreferencesGroup(description=_("Runs a command or a script file when you press the button ") +
                                                          _("(with bash, as you)."))
-        self.cmd = Adw.EntryRow(title=_("Command"))
+        self.cmd = Adw.EntryRow(title=_("Command"), tooltip_text=_("A command or script that runs when you press the button"))
         self.cmd.set_text(vd.get("command", "") if t == "script" else "")
         pick = Gtk.Button(icon_name="document-open-symbolic", tooltip_text=_("Choose a script file"), valign=Gtk.Align.CENTER)
         pick.add_css_class("flat")
@@ -800,7 +807,7 @@ class Win(Adw.ApplicationWindow):
         pbar = Gtk.Box(spacing=6, margin_start=12, margin_end=12, margin_top=6, margin_bottom=6)
         pbar.append(Gtk.Label(label=_("Profile"), css_classes=["dim-label"]))
         self.model = Gtk.StringList()
-        self.combo = Gtk.DropDown(model=self.model, hexpand=True)
+        self.combo = Gtk.DropDown(model=self.model, hexpand=True, tooltip_text=_("Choose which profile to edit"))
         self.combo.connect("notify::selected", self.on_profile_selected)
         pbar.append(self.combo)
         for icon, tip, fn in (("list-add-symbolic", _("New profile"), self.on_new_profile),
@@ -819,7 +826,7 @@ class Win(Adw.ApplicationWindow):
 
         self.hs_row = Adw.ActionRow(title=_("Hypershift button"),
                                     subtitle=_("Hold it to give every other button a second binding"))
-        self.hs_btn = Gtk.Button(valign=Gtk.Align.CENTER)
+        self.hs_btn = Gtk.Button(valign=Gtk.Align.CENTER, tooltip_text=_("Click, then press the mouse button to use as Hypershift"))
         self.hs_btn.connect("clicked", self.on_pick_shift)
         self.hs_row.add_suffix(self.hs_btn)
 
@@ -887,8 +894,10 @@ class Win(Adw.ApplicationWindow):
         # --- lager (normalt / hypershift) ---
         self.layer_grp = Adw.PreferencesGroup(title=_("Layer"))
         lbox = Gtk.Box(css_classes=["linked"], homogeneous=True, margin_top=2)
-        self.t_norm = Gtk.ToggleButton(label=_("Normal"), active=True)
-        self.t_shift = Gtk.ToggleButton(label=_("Hypershift"), group=self.t_norm)
+        self.t_norm = Gtk.ToggleButton(label=_("Normal"), active=True,
+                                       tooltip_text=_("What the buttons do normally"))
+        self.t_shift = Gtk.ToggleButton(label=_("Hypershift"), group=self.t_norm,
+                                        tooltip_text=_("What the buttons do while you hold the Hypershift button"))
         self.t_norm.connect("toggled", lambda b: b.get_active() and self.set_layer("binds"))
         self.t_shift.connect("toggled", lambda b: b.get_active() and self.set_layer("binds_shift"))
         lbox.append(self.t_norm)
@@ -924,7 +933,8 @@ class Win(Adw.ApplicationWindow):
         # utseende
         ag = Adw.PreferencesGroup(title=_("Appearance"))
         themes = [("system", _("Follow system")), ("light", _("Light")), ("dark", _("Dark"))]
-        trow = Adw.ComboRow(title=_("Theme"), model=Gtk.StringList.new([t[1] for t in themes]))
+        trow = Adw.ComboRow(title=_("Theme"), model=Gtk.StringList.new([t[1] for t in themes]),
+                            tooltip_text=_("Light or dark look"))
         trow.set_selected(next((i for i, t in enumerate(themes) if t[0] == SETTINGS.get("theme")), 0))
 
         def on_theme(r, _p):
@@ -947,7 +957,8 @@ class Win(Adw.ApplicationWindow):
         page_set.add(ag)
 
         sgrp = Adw.PreferencesGroup(title=_("General"))
-        nrow = Adw.SwitchRow(title=_("Notice when a profile becomes active"), active=SETTINGS.get("notify", True))
+        nrow = Adw.SwitchRow(title=_("Notice when a profile becomes active"), active=SETTINGS.get("notify", True),
+                             tooltip_text=_("A short message when you open a program that has its own profile"))
         nrow.connect("notify::active", self.on_notify_toggled)
         sgrp.add(nrow)
         self.setting_switch(sgrp, "tray", _("Show in tray"), _("Icon in the top bar with quick on/off"))
@@ -1025,6 +1036,7 @@ class Win(Adw.ApplicationWindow):
                                          ("macro_delay", _("Macro pause between keys (ms)"), 0, 2000, 10)):
             r = Adw.SpinRow.new_with_range(lo, hi, step)
             r.set_title(title)
+            r.set_tooltip_text(_("Used as the starting value for new bindings"))
             r.set_value(int(SETTINGS.get(key)))
             r.connect("notify::value", lambda r, _, k=key: (SETTINGS.__setitem__(k, int(r.get_value())), self.persist(None)))
             dgrp.add(r)
@@ -1043,7 +1055,7 @@ class Win(Adw.ApplicationWindow):
         self.adv_widgets.append(bgrp)
 
         sgrp = Adw.PreferencesGroup(title=_("Service"))
-        self.status = Adw.ActionRow(title="xremap")
+        self.status = Adw.ActionRow(title="xremap", tooltip_text=_("The background part that makes your mouse buttons work"))
         sw = Gtk.Switch(valign=Gtk.Align.CENTER, active=service_active())
         sw.connect("notify::active", self.on_switch)
         self.status.add_suffix(sw)
@@ -1237,7 +1249,7 @@ class Win(Adw.ApplicationWindow):
 
     def make_row(self, src, title):
         row = Adw.ActionRow(title=title)
-        btn = Gtk.Button(label=_("Default"), valign=Gtk.Align.CENTER)
+        btn = Gtk.Button(label=_("Default"), valign=Gtk.Align.CENTER, tooltip_text=_("Click to choose what this button does"))
         btn.connect("clicked", self.on_click, src)
         rs = Gtk.Button(icon_name="edit-undo-symbolic", valign=Gtk.Align.CENTER, tooltip_text=_("Back to default"))
         rs.add_css_class("flat")
@@ -1337,7 +1349,7 @@ class Win(Adw.ApplicationWindow):
         wins = group_apps([w for w in open_windows() if w not in self.prof["apps"]])
         checks = []
         for namn, w in wins:
-            r = Adw.ActionRow(title=namn)
+            r = Adw.ActionRow(title=namn, tooltip_text=_("Tick the programs this profile is for"))
             c = Gtk.CheckButton(valign=Gtk.Align.CENTER)
             r.add_prefix(c)
             r.set_activatable_widget(c)

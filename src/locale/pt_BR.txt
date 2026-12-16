@@ -291,3 +291,28 @@ A mesma luz em todo lugar
 Por programa
 Cada programa pode ter sua própria luz
 Dê a este programa uma luz própria
+Clique e depois aperte uma tecla ou botão do mouse
+O que este botão do mouse deve fazer
+Escolha uma ação comum, como copiar, volume ou captura de tela
+Qual clique do mouse o botão envia
+Este texto é digitado quando você aperta o botão
+O que acontece num toque rápido
+O que acontece ao segurar o botão
+Quanto tempo segurar até contar como segurar. 1000 ms = 1 segundo.
+A tecla fica pressionada até você apertar o botão de novo
+Clique e depois aperte a tecla ou atalho a enviar
+Comece a gravar e aperte as teclas em ordem
+Espera entre as teclas. 1000 ms = 1 segundo.
+Clique e depois aperte a tecla a repetir
+Velocidade de repetição enquanto você segura o botão
+Um comando ou script que roda ao apertar o botão
+Escolha qual perfil editar
+Clique e aperte o botão que será o Hypershift
+O que os botões fazem normalmente
+O que os botões fazem enquanto você segura o Hypershift
+Visual claro ou escuro
+Uma mensagem curta ao abrir um programa com perfil próprio
+Valor inicial para novas atribuições
+A parte em segundo plano que faz os botões funcionarem
+Clique para escolher o que este botão faz
+Marque os programas deste perfil

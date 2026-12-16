@@ -291,3 +291,28 @@ To samo światło wszędzie
 Dla programu
 Każdy program może mieć własne światło
 Nadaj temu programowi własne światło
+Kliknij, a potem naciśnij klawisz lub przycisk myszy
+Co ma robić ten przycisk myszy
+Wybierz częstą akcję, np. kopiuj, głośność lub zrzut ekranu
+Jakie kliknięcie wysyła przycisk
+Ten tekst zostanie wpisany po naciśnięciu przycisku
+Co się dzieje przy szybkim naciśnięciu
+Co się dzieje, gdy przytrzymasz przycisk
+Jak długo trzymasz, zanim liczy się jako przytrzymanie. 1000 ms = 1 sekunda.
+Klawisz pozostaje wciśnięty, aż naciśniesz przycisk ponownie
+Kliknij, a potem naciśnij klawisz lub skrót
+Zacznij nagrywać i naciskaj klawisze po kolei
+Przerwa między klawiszami. 1000 ms = 1 sekunda.
+Kliknij, a potem naciśnij klawisz do powtarzania
+Jak szybko klawisz się powtarza podczas trzymania
+Polecenie lub skrypt uruchamiany po naciśnięciu
+Wybierz profil do edycji
+Kliknij, a potem naciśnij przycisk Hypershift
+Co przyciski robią normalnie
+Co robią przyciski, gdy trzymasz Hypershift
+Jasny lub ciemny wygląd
+Krótka wiadomość po otwarciu programu z własnym profilem
+Wartość początkowa dla nowych przypisań
+Część w tle, dzięki której działają przyciski myszy
+Kliknij, aby wybrać, co robi ten przycisk
+Zaznacz programy dla tego profilu

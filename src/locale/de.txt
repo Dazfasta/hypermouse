@@ -291,3 +291,28 @@ Ganzer Computer
 Pro Programm
 Jedes Programm kann sein eigenes Licht haben
 Gib diesem Programm ein eigenes Licht
+Klicke und drücke dann eine Taste oder Maustaste
+Was diese Maustaste tun soll
+Wähle eine häufige Aktion, z. B. Kopieren, Lautstärke oder Screenshot
+Welchen Mausklick die Taste sendet
+Dieser Text wird getippt, wenn du die Taste drückst
+Was bei kurzem Drücken passiert
+Was passiert, wenn du die Taste hältst
+Wie lange du hältst, bevor es als Halten zählt. 1000 ms = 1 Sekunde.
+Diese Taste bleibt gedrückt, bis du die Taste erneut drückst
+Klicke und drücke dann die Taste oder das Kürzel
+Aufnahme starten und dann die Tasten der Reihe nach drücken
+Wartezeit zwischen den Tasten. 1000 ms = 1 Sekunde.
+Klicke und drücke dann die zu wiederholende Taste
+Wie schnell die Taste wiederholt wird, während du hältst
+Ein Befehl oder Skript, das beim Drücken ausgeführt wird
+Wähle das Profil, das du bearbeiten willst
+Klicke und drücke dann die Maustaste für Hypershift
+Was die Tasten normalerweise tun
+Was die Tasten tun, während du Hypershift hältst
+Helles oder dunkles Aussehen
+Eine kurze Nachricht, wenn du ein Programm mit eigenem Profil öffnest
+Startwert für neue Belegungen
+Der Hintergrunddienst, der deine Maustasten funktionieren lässt
+Klicke, um festzulegen, was diese Taste tut
+Hake die Programme an, für die dieses Profil gilt

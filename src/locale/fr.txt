@@ -291,3 +291,28 @@ La même lumière partout
 Par programme
 Chaque programme peut avoir sa propre lumière
 Donne à ce programme sa propre lumière
+Clique, puis appuie sur une touche ou un bouton de souris
+Ce que ce bouton de souris doit faire
+Choisis une action courante : copier, volume ou capture d'écran
+Quel clic de souris le bouton envoie
+Ce texte est tapé quand tu appuies sur le bouton
+Ce qui se passe avec un appui rapide
+Ce qui se passe quand tu maintiens le bouton
+Durée avant que ça compte comme un maintien. 1000 ms = 1 seconde.
+Cette touche reste enfoncée jusqu'au prochain appui
+Clique, puis appuie sur la touche ou le raccourci à envoyer
+Lance l'enregistrement, puis appuie sur les touches dans l'ordre
+Attente entre les touches. 1000 ms = 1 seconde.
+Clique, puis appuie sur la touche à répéter
+Vitesse de répétition pendant que tu maintiens le bouton
+Une commande ou un script lancé quand tu appuies sur le bouton
+Choisis le profil à modifier
+Clique, puis appuie sur le bouton qui servira de Hypershift
+Ce que font les boutons normalement
+Ce que font les boutons pendant que tu maintiens Hypershift
+Apparence claire ou sombre
+Un court message quand tu ouvres un programme qui a son profil
+Valeur de départ pour les nouvelles affectations
+La partie en arrière-plan qui fait marcher les boutons
+Clique pour choisir ce que fait ce bouton
+Coche les programmes concernés par ce profil
