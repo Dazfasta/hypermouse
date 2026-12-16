@@ -7,17 +7,7 @@ import SwiftUI
 enum TestMode {
     static var selftest = CommandLine.arguments.contains("--selftest")
     static var shotsDir: String? = { let a = CommandLine.arguments; if let i = a.firstIndex(of: "--shots"), i + 1 < a.count { return a[i + 1] }; return nil }()
-    static var clickAt: CGPoint? = { let a = CommandLine.arguments; if let i = a.firstIndex(of: "--click"), i + 2 < a.count, let x = Double(a[i + 1]), let y = Double(a[i + 2]) { return CGPoint(x: x, y: y) }; return nil }()
-    static var keysArg: String? = { let a = CommandLine.arguments; if let i = a.firstIndex(of: "--keys"), i + 1 < a.count { return a[i + 1] }; return nil }()
-    static var active: Bool { selftest || shotsDir != nil || clickAt != nil || keysArg != nil }
-    // --keys "Super-Shift-KEY_4,KEY_SPACE": press these combos one after another
-    static func keys(_ list: String) { for c in list.split(separator: ",") { Out.comboDown(String(c)); usleep(50000); Out.comboUp(String(c)); usleep(500000) } }
-    // --click X Y: one left click at that screen point (for testing other apps' menu bar items)
-    static func click(_ p: CGPoint) {
-        for t in [CGEventType.leftMouseDown, .leftMouseUp] {
-            CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap); usleep(60000)
-        }
-    }
+    static var active: Bool { selftest || shotsDir != nil }
 
     static func shots(_ dir: String) {
         let st = AppState.shared

@@ -788,8 +788,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
         }
         if TestMode.selftest { TestMode.run(); return }
-        if let p = TestMode.clickAt { TestMode.click(p); NSApp.terminate(nil); return }
-        if let k = TestMode.keysArg { TestMode.keys(k); NSApp.terminate(nil); return }
         if !CommandLine.arguments.contains("--background") { showWindow() }
         if let d = TestMode.shotsDir { TestMode.shots(d) }
     }
