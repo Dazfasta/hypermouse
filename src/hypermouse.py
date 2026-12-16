@@ -702,11 +702,13 @@ class Win(Adw.ApplicationWindow):
         page = Adw.PreferencesPage()        # Buttons
         page_prog = Adw.PreferencesPage()   # Programs
         page_set = Adw.PreferencesPage()    # Settings
+        page_rgb = Adw.PreferencesPage()    # Lighting
         hb.set_title_widget(self.batt)     # mitten: batteri i stället för sidans namn (flikarna visar var man är)
         # flikar till vänster
         side = Gtk.ListBox(css_classes=["navigation-sidebar"])
         tabs = [("buttons", _("Buttons"), "input-mouse-symbolic", page),
                 ("programs", _("Programs"), "view-app-grid-symbolic", page_prog),
+                ("lighting", _("Lighting (RGB)"), "preferences-color-symbolic", page_rgb),
                 ("settings", _("Settings"), "emblem-system-symbolic", page_set)]
         for name, label, icon, pg in tabs:
             stack.add_named(pg, name)
@@ -788,7 +790,7 @@ class Win(Adw.ApplicationWindow):
         self.dpi_grp.set_visible(False)
         # RGB per profil (av som standard – slås på i Inställningar)
         self.rgb_devs = rgb_devices()
-        self.rgb_grp = Adw.PreferencesGroup(title=_("Lighting (RGB)"))
+        self.rgb_grp = Adw.PreferencesGroup()
         self.rgb_row = Adw.SwitchRow(title=_("Own colour in this profile"),
                                      subtitle=_("Your normal lighting comes back when you leave the program."))
         self.rgb_btn = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False), valign=Gtk.Align.CENTER)
@@ -796,7 +798,6 @@ class Win(Adw.ApplicationWindow):
         self.rgb_row.connect("notify::active", self.on_rgb_changed)
         self.rgb_btn.connect("notify::rgba", self.on_rgb_changed)
         self.rgb_grp.add(self.rgb_row)
-        page_prog.add(self.rgb_grp)
         self.rgb_grp.set_visible(False)
 
         # --- möss ---
@@ -914,7 +915,8 @@ class Win(Adw.ApplicationWindow):
             systemctl("restart", TRAY_SERVICE)
         rrow.connect("notify::active", on_rgb)
         rgrp.add(rrow)
-        page_set.add(rgrp)
+        page_rgb.add(rgrp)
+        page_rgb.add(self.rgb_grp)
 
         page_set.add(mice_grp)
 
