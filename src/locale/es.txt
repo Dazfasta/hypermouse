@@ -264,3 +264,5 @@ Tu iluminación normal vuelve al salir del programa.
 Color por programa
 Cada perfil puede iluminar el ratón con su propio color. Déjalo desactivado si otra app (OpenRGB, Polychromatic…) controla la iluminación.
 No se encontró ningún ratón con iluminación ajustable.
+Conectado
+Desconectado

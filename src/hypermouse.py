@@ -3,7 +3,7 @@
 
 Each profile = its own bindings + the programs it applies to (or every program).
 Everywhere else the buttons work as usual."""
-import json, os, shutil, subprocess, sys, threading, time
+import json, os, re, shutil, subprocess, sys, threading, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hm_common import *          # noqa: F401,F403  (paths, settings, save/load, windows)
 import hm_common as hm
@@ -688,6 +688,11 @@ class Win(Adw.ApplicationWindow):
         menu.append(_("Export all profiles…"), "win.export-all")
         menu.append(_("Import profiles…"), "win.import")
         hb.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text=_("Save / load profiles")))
+        # batteri: namn, procent och om musen är inkopplad (döljs om ingen mus rapporterar batteri)
+        self.batt = Gtk.Box(spacing=14, visible=False, margin_end=6)
+        hb.pack_end(self.batt)
+        self.update_battery()
+        GLib.timeout_add_seconds(30, self.update_battery)
         for name, fn in (("export-one", lambda *_: self.export(False)), ("export-all", lambda *_: self.export(True)),
                          ("import", lambda *_: self.do_import())):
             a = Gio.SimpleAction.new(name, None)
@@ -1069,6 +1074,29 @@ class Win(Adw.ApplicationWindow):
         else:
             self.prof["off"] = True
         self.persist(_("Profile on") if row.get_active() else _("Profile off"))
+
+    def update_battery(self):
+        def work():
+            b = batteries()
+            GLib.idle_add(self.show_battery, b)
+        threading.Thread(target=work, daemon=True).start()
+        return True
+
+    def show_battery(self, b):
+        while (c := self.batt.get_first_child()) is not None:
+            self.batt.remove(c)
+        self.batt.set_visible(bool(b))
+        for name, pct, plugged in b:
+            short = re.sub(r"\s*\((wireless|wired|receiver)\)", "", re.sub(r"^Razer\s+", "", name), flags=re.I)
+            lvl = min(100, max(0, round(pct / 10) * 10))
+            box = Gtk.Box(spacing=5, tooltip_text=name)
+            box.append(Gtk.Image(icon_name=f"battery-level-{lvl}{'-charging' if plugged else ''}-symbolic"))
+            box.append(Gtk.Label(label=short, css_classes=["caption-heading"]))
+            box.append(Gtk.Label(label=f"{pct} %", css_classes=["numeric", "caption-heading"] +
+                                 (["error"] if pct <= 15 and not plugged else [])))
+            box.append(Gtk.Label(label=_("Plugged in") if plugged else _("Unplugged"), css_classes=["dim-label", "caption"]))
+            self.batt.append(box)
+        return False
 
     def on_rgb_changed(self, *_p):
         if getattr(self, "_filling_every", False):

@@ -183,6 +183,8 @@ SV = {
     'Colour per program': 'Färg per program',
     'Each profile can light up your mouse in its own colour. Leave this off if another app (OpenRGB, Polychromatic…) controls your lighting.': 'Varje profil kan lysa upp musen i sin egen färg. Låt det vara av om ett annat program (OpenRGB, Polychromatic…) styr belysningen.',
     'No mouse with adjustable lighting found.': 'Ingen mus med justerbar belysning hittades.',
+    'Plugged in': 'Inkopplad',
+    'Unplugged': 'Urkopplad',
 }
 KEYS = list(SV)  # the English texts, in the order used by the files in locale/
 LOCALE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "locale")

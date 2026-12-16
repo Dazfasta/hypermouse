@@ -667,3 +667,27 @@ def restore_rgb(dev, state):
             d.fx.static(c[0], c[1], c[2])
     except Exception:
         pass
+
+
+# ---------------- battery (openrazer, kernel power_supply) ----------------
+def batteries():
+    """-> [(name, percent, plugged_in)] for wireless mice that report their battery."""
+    out = []
+    try:
+        from openrazer.client import DeviceManager
+        for d in DeviceManager().devices:
+            if d.type == "mouse" and d.has("battery"):
+                out.append((d.name, int(d.battery_level), bool(d.is_charging)))
+    except Exception:
+        pass
+    base = "/sys/class/power_supply"
+    for n in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        def rd(f):
+            try:
+                with open(os.path.join(base, n, f)) as fh:
+                    return fh.read().strip()
+            except OSError:
+                return ""
+        if rd("scope") == "Device" and rd("capacity").isdigit() and "mouse" in (rd("model_name") + n).lower():
+            out.append((rd("model_name") or n, int(rd("capacity")), rd("status") in ("Charging", "Full")))
+    return out

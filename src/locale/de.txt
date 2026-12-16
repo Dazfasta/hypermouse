@@ -264,3 +264,5 @@ Deine normale Beleuchtung kommt zurück, wenn du das Programm verlässt.
 Farbe pro Programm
 Jedes Profil kann deine Maus in eigener Farbe leuchten lassen. Lass es aus, wenn eine andere App (OpenRGB, Polychromatic…) die Beleuchtung steuert.
 Keine Maus mit einstellbarer Beleuchtung gefunden.
+Angeschlossen
+Nicht angeschlossen

@@ -264,3 +264,5 @@ Zwykłe podświetlenie wraca, gdy opuścisz program.
 Kolor dla każdego programu
 Każdy profil może podświetlić mysz własnym kolorem. Zostaw wyłączone, jeśli inna aplikacja (OpenRGB, Polychromatic…) steruje podświetleniem.
 Nie znaleziono myszy z regulowanym podświetleniem.
+Podłączona
+Odłączona

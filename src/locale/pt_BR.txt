@@ -264,3 +264,5 @@ Sua iluminação normal volta quando você sai do programa.
 Cor por programa
 Cada perfil pode iluminar o mouse com sua própria cor. Deixe desligado se outro app (OpenRGB, Polychromatic…) controla a iluminação.
 Nenhum mouse com iluminação ajustável encontrado.
+Conectado
+Desconectado
