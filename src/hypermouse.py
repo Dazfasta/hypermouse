@@ -784,6 +784,18 @@ class Win(Adw.ApplicationWindow):
         self.dpi_grp.add(self.dpi_row)
         page_prog.add(self.dpi_grp)
         self.dpi_grp.set_visible(False)
+        # RGB per profil (av som standard – slås på i Inställningar)
+        self.rgb_devs = rgb_devices()
+        self.rgb_grp = Adw.PreferencesGroup(title=_("Lighting (RGB)"))
+        self.rgb_row = Adw.SwitchRow(title=_("Own colour in this profile"),
+                                     subtitle=_("Your normal lighting comes back when you leave the program."))
+        self.rgb_btn = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False), valign=Gtk.Align.CENTER)
+        self.rgb_row.add_suffix(self.rgb_btn)
+        self.rgb_row.connect("notify::active", self.on_rgb_changed)
+        self.rgb_btn.connect("notify::rgba", self.on_rgb_changed)
+        self.rgb_grp.add(self.rgb_row)
+        page_prog.add(self.rgb_grp)
+        self.rgb_grp.set_visible(False)
 
         # --- möss ---
         self.mgrp = Adw.PreferencesGroup(title=_("Mice"),
@@ -883,6 +895,24 @@ class Win(Adw.ApplicationWindow):
                                  subtitle_selectable=True)
         sgrp.add(srow)
         page_set.add(sgrp)
+
+        # RGB – av som standard så att OpenRGB/Polychromatic får vara i fred
+        rgbd = self.rgb_devs if hasattr(self, "rgb_devs") else rgb_devices()
+        rgrp = Adw.PreferencesGroup(title=_("Lighting (RGB)"))
+        rrow = Adw.SwitchRow(title=_("Colour per program"),
+                             subtitle=_("Each profile can light up your mouse in its own colour. Leave this off "
+                                        "if another app (OpenRGB, Polychromatic…) controls your lighting.")
+                             if rgbd else _("No mouse with adjustable lighting found."),
+                             active=bool(SETTINGS.get("rgb")), sensitive=bool(rgbd) or bool(SETTINGS.get("rgb")))
+
+        def on_rgb(r, _p):
+            SETTINGS["rgb"] = r.get_active()
+            self.persist(None)
+            self.refresh()
+            systemctl("restart", TRAY_SERVICE)
+        rrow.connect("notify::active", on_rgb)
+        rgrp.add(rrow)
+        page_set.add(rgrp)
 
         page_set.add(mice_grp)
 
@@ -988,8 +1018,14 @@ class Win(Adw.ApplicationWindow):
         self._filling_every = True
         self.on_row.set_active(not self.prof.get("off"))
         self.dpi_row.set_value(int(self.prof.get("dpi") or 0))
+        col = Gdk.RGBA()
+        col.parse(self.prof.get("rgb") or "#00aaff")
+        self.rgb_btn.set_rgba(col)
+        self.rgb_row.set_active(bool(self.prof.get("rgb")))
+        self.rgb_btn.set_sensitive(bool(self.prof.get("rgb")))
         self._filling_every = False
         self.dpi_grp.set_visible(adv and bool(self.dpi_devs))
+        self.rgb_grp.set_visible(bool(SETTINGS.get("rgb")) and bool(self.rgb_devs))
         for k in self.rows:
             if k == self.prof.get("shift_btn"):
                 self.buttons[k].set_label(_("Hypershift key"))
@@ -1033,6 +1069,18 @@ class Win(Adw.ApplicationWindow):
         else:
             self.prof["off"] = True
         self.persist(_("Profile on") if row.get_active() else _("Profile off"))
+
+    def on_rgb_changed(self, *_p):
+        if getattr(self, "_filling_every", False):
+            return
+        on = self.rgb_row.get_active()
+        self.rgb_btn.set_sensitive(on)
+        if on:
+            c = self.rgb_btn.get_rgba()
+            self.prof["rgb"] = "#%02x%02x%02x" % (round(c.red * 255), round(c.green * 255), round(c.blue * 255))
+        else:
+            self.prof.pop("rgb", None)
+        self.persist(None)
 
     def on_dpi_changed(self, row, _p):
         if getattr(self, "_filling_every", False):

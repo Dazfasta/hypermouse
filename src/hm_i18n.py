@@ -176,6 +176,13 @@ SV = {
     'Other buttons on your mouse': 'Andra knappar på musen',
     'Buttons your mouse sends as keys (common on budget mice). Press one and it shows up here.': 'Knappar som musen skickar som tangenter (vanligt på billiga möss). Tryck på en så dyker den upp här.',
     'Mouse key {}': 'Musknapp {}',
+    # RGB
+    'Lighting (RGB)': 'Belysning (RGB)',
+    'Own colour in this profile': 'Egen färg i den här profilen',
+    'Your normal lighting comes back when you leave the program.': 'Din vanliga belysning kommer tillbaka när du lämnar programmet.',
+    'Colour per program': 'Färg per program',
+    'Each profile can light up your mouse in its own colour. Leave this off if another app (OpenRGB, Polychromatic…) controls your lighting.': 'Varje profil kan lysa upp musen i sin egen färg. Låt det vara av om ett annat program (OpenRGB, Polychromatic…) styr belysningen.',
+    'No mouse with adjustable lighting found.': 'Ingen mus med justerbar belysning hittades.',
 }
 KEYS = list(SV)  # the English texts, in the order used by the files in locale/
 LOCALE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "locale")

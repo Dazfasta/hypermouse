@@ -258,3 +258,9 @@ Profil gewechselt.
 Weitere Tasten deiner Maus
 Tasten, die deine Maus als Tastatur-Tasten sendet (häufig bei günstigen Mäusen). Drücke eine, dann erscheint sie hier.
 Maustaste {}
+Beleuchtung (RGB)
+Eigene Farbe in diesem Profil
+Deine normale Beleuchtung kommt zurück, wenn du das Programm verlässt.
+Farbe pro Programm
+Jedes Profil kann deine Maus in eigener Farbe leuchten lassen. Lass es aus, wenn eine andere App (OpenRGB, Polychromatic…) die Beleuchtung steuert.
+Keine Maus mit einstellbarer Beleuchtung gefunden.

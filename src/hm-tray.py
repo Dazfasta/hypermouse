@@ -126,6 +126,29 @@ def apply_dpi(p, on):
         dpi_state["ours"] = False
 
 
+rgb_state = {"saved": None, "devs": None}
+
+
+def apply_rgb(p, on):
+    """RGB per profile (only if switched on in Settings): the profile's colour while the
+    program is active, then exactly the lighting you had before."""
+    want = (p or {}).get("rgb") if on and settings().get("rgb") else None
+    if not want and rgb_state["saved"] is None:
+        return
+    if rgb_state["devs"] is None:
+        rgb_state["devs"] = hm.rgb_devices()
+    devs = rgb_state["devs"]
+    if want:
+        if rgb_state["saved"] is None:
+            rgb_state["saved"] = {d: hm.get_rgb(d) for d in devs}
+        for d in devs:
+            hm.set_rgb(d, want)
+    else:
+        for d, state in rgb_state["saved"].items():
+            hm.restore_rgb(d, state)
+        rgb_state["saved"] = None
+
+
 def tick():
     on = hm.service_active()
     p = hm.profile_for(hm.active_window(), store().get("profiles") or [])
@@ -145,6 +168,7 @@ def tick():
                 st["notified"] = cur
         st["last"] = cur
         apply_dpi(p, on)
+        apply_rgb(p, on)
     sync_tray(cur, on)
     return True
 

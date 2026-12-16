@@ -258,3 +258,9 @@ Zmieniono profil.
 Inne przyciski myszy
 Przyciski, które mysz wysyła jako klawisze (częste w tanich myszach). Naciśnij jeden, a pojawi się tutaj.
 Klawisz myszy {}
+Podświetlenie (RGB)
+Własny kolor w tym profilu
+Zwykłe podświetlenie wraca, gdy opuścisz program.
+Kolor dla każdego programu
+Każdy profil może podświetlić mysz własnym kolorem. Zostaw wyłączone, jeśli inna aplikacja (OpenRGB, Polychromatic…) steruje podświetleniem.
+Nie znaleziono myszy z regulowanym podświetleniem.

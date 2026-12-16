@@ -258,3 +258,9 @@ Profil changé.
 Autres boutons de votre souris
 Boutons que votre souris envoie comme des touches (fréquent sur les souris bon marché). Appuyez sur l'un d'eux pour le voir ici.
 Touche souris {}
+Éclairage (RGB)
+Couleur propre à ce profil
+Ton éclairage habituel revient quand tu quittes le programme.
+Couleur par programme
+Chaque profil peut éclairer ta souris de sa propre couleur. Laisse désactivé si une autre app (OpenRGB, Polychromatic…) gère l'éclairage.
+Aucune souris à éclairage réglable trouvée.

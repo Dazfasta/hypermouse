@@ -258,3 +258,9 @@ Perfil trocado.
 Outros botões do mouse
 Botões que o mouse envia como teclas (comum em mouses baratos). Aperte um e ele aparece aqui.
 Tecla do mouse {}
+Iluminação (RGB)
+Cor própria neste perfil
+Sua iluminação normal volta quando você sai do programa.
+Cor por programa
+Cada perfil pode iluminar o mouse com sua própria cor. Deixe desligado se outro app (OpenRGB, Polychromatic…) controla a iluminação.
+Nenhum mouse com iluminação ajustável encontrado.

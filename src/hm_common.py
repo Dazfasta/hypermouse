@@ -29,7 +29,8 @@ EXTRA = [("XUpScroll", "Scroll up"), ("XDownScroll", "Scroll down"),
          ("BTN_TASK", "Extra button (task)")]
 ALL = SOURCES + [k for k, _ in EXTRA]
 SETTINGS = {"notify": True, "theme": "system", "tray": True, "turbo_rate": 10, "macro_delay": 50,
-            "backups": True, "advanced": False, "language": "system", "dpi_normal": 0}
+            "backups": True, "advanced": False, "language": "system", "dpi_normal": 0,
+            "rgb": False}
 LAUNCHER = shutil.which("hypermouse") or os.path.join(HERE, "hypermouse.py")
 MODNAMES = {"C": "ctrl", "Shift": "shift", "Alt": "alt", "Super": "super"}
 
@@ -588,3 +589,81 @@ def set_dpi(dev, value):
     except Exception:
         pass
     return False
+
+
+# ---------------- RGB per profile (openrazer, libratbag) ----------------
+RGB_TYPES = ("mouse", "mousemat", "mousedock")
+
+
+def rgb_devices():
+    """-> [(backend, id, name)] for mice (and Razer mouse mats) whose colour can be set."""
+    out = []
+    try:
+        from openrazer.client import DeviceManager
+        for d in DeviceManager().devices:
+            if d.type in RGB_TYPES and d.fx.has("static"):
+                out.append(("openrazer", d.serial, d.name))
+    except Exception:
+        pass
+    if shutil.which("ratbagctl"):
+        for line in _run(["ratbagctl", "list"]).splitlines():
+            if ":" in line:
+                rid, name = line.split(":", 1)
+                out.append(("ratbag", rid.strip(), name.strip()))
+    return out
+
+
+def _razer(did):
+    from openrazer.client import DeviceManager
+    return next((d for d in DeviceManager().devices if d.serial == did), None)
+
+
+def get_rgb(dev):
+    """The current lighting, so it can be put back exactly: (effect, colour bytes) or None."""
+    try:
+        if dev[0] == "openrazer":
+            d = _razer(dev[1])
+            return (d.fx.effect, bytes(d.fx.colors)) if d is not None else None
+    except Exception:
+        pass
+    return None
+
+
+def set_rgb(dev, color):
+    """color: "#rrggbb"."""
+    r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))
+    try:
+        if dev[0] == "openrazer":
+            d = _razer(dev[1])
+            return bool(d is not None and d.fx.static(r, g, b))
+        if dev[0] == "ratbag":
+            return subprocess.run(["ratbagctl", dev[1], "led", "0", "set", "mode", "on", "color", color[1:]],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    except Exception:
+        pass
+    return False
+
+
+def restore_rgb(dev, state):
+    """Put back what get_rgb() saw (static, breathing, spectrum, wave, off)."""
+    if not state or dev[0] != "openrazer":
+        return
+    effect, c = state
+    try:
+        d = _razer(dev[1])
+        if d is None:
+            return
+        if effect == "spectrum":
+            d.fx.spectrum()
+        elif effect == "none":
+            d.fx.none()
+        elif effect == "breathSingle" and len(c) >= 3:
+            d.fx.breath_single(c[0], c[1], c[2])
+        elif effect == "breathRandom":
+            d.fx.breath_random()
+        elif effect == "wave":
+            d.fx.wave(1)
+        elif len(c) >= 3:
+            d.fx.static(c[0], c[1], c[2])
+    except Exception:
+        pass
