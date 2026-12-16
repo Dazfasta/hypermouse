@@ -185,6 +185,11 @@ SV = {
     'No mouse with adjustable lighting found.': 'Ingen mus med justerbar belysning hittades.',
     'Plugged in': 'Inkopplad',
     'Unplugged': 'Urkopplad',
+    'Leave it off if another app (OpenRGB, Polychromatic…) controls your lighting.': 'Låt den vara av om ett annat program (OpenRGB, Polychromatic…) styr belysningen.',
+    'Off – keep my own lighting': 'Av – behåll min egen belysning',
+    'One colour for the whole computer': 'En färg för hela datorn',
+    'Lighting': 'Belysning',
+    'Colour': 'Färg',
 }
 KEYS = list(SV)  # the English texts, in the order used by the files in locale/
 LOCALE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "locale")

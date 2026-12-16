@@ -901,20 +901,36 @@ class Win(Adw.ApplicationWindow):
 
         # RGB – av som standard så att OpenRGB/Polychromatic får vara i fred
         rgbd = self.rgb_devs if hasattr(self, "rgb_devs") else rgb_devices()
-        rgrp = Adw.PreferencesGroup(title=_("Lighting (RGB)"))
-        rrow = Adw.SwitchRow(title=_("Colour per program"),
-                             subtitle=_("Each profile can light up your mouse in its own colour. Leave this off "
-                                        "if another app (OpenRGB, Polychromatic…) controls your lighting.")
-                             if rgbd else _("No mouse with adjustable lighting found."),
-                             active=bool(SETTINGS.get("rgb")), sensitive=bool(rgbd) or bool(SETTINGS.get("rgb")))
+        rgrp = Adw.PreferencesGroup(title=_("Lighting (RGB)"),
+                                    description=_("Leave it off if another app (OpenRGB, Polychromatic…) controls your lighting.")
+                                    if rgbd else _("No mouse with adjustable lighting found."))
+        modes = [("off", _("Off – keep my own lighting")), ("all", _("One colour for the whole computer")),
+                 ("program", _("Colour per program"))]
+        mrow = Adw.ComboRow(title=_("Lighting"), model=Gtk.StringList.new([m[1] for m in modes]),
+                            sensitive=bool(rgbd) or rgb_mode(SETTINGS) != "off")
+        mrow.set_selected(next(i for i, m in enumerate(modes) if m[0] == rgb_mode(SETTINGS)))
+        self.all_row = Adw.ActionRow(title=_("Colour"))
+        self.all_btn = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False), valign=Gtk.Align.CENTER)
+        c0 = Gdk.RGBA()
+        c0.parse(SETTINGS.get("rgb_all") or "#00aaff")
+        self.all_btn.set_rgba(c0)
+        self.all_row.add_suffix(self.all_btn)
+        self.all_row.set_activatable_widget(self.all_btn)
 
-        def on_rgb(r, _p):
-            SETTINGS["rgb"] = r.get_active()
+        def on_all(btn, _p):
+            c = btn.get_rgba()
+            SETTINGS["rgb_all"] = "#%02x%02x%02x" % (round(c.red * 255), round(c.green * 255), round(c.blue * 255))
+            self.persist(None)
+        self.all_btn.connect("notify::rgba", on_all)
+
+        def on_mode(r, _p):
+            SETTINGS["rgb_mode"] = modes[r.get_selected()][0]
+            SETTINGS.pop("rgb", None)
             self.persist(None)
             self.refresh()
-            systemctl("restart", TRAY_SERVICE)
-        rrow.connect("notify::active", on_rgb)
-        rgrp.add(rrow)
+        mrow.connect("notify::selected", on_mode)
+        rgrp.add(mrow)
+        rgrp.add(self.all_row)
         page_rgb.add(rgrp)
         page_rgb.add(self.rgb_grp)
 
@@ -1029,7 +1045,9 @@ class Win(Adw.ApplicationWindow):
         self.rgb_btn.set_sensitive(bool(self.prof.get("rgb")))
         self._filling_every = False
         self.dpi_grp.set_visible(adv and bool(self.dpi_devs))
-        self.rgb_grp.set_visible(bool(SETTINGS.get("rgb")) and bool(self.rgb_devs))
+        self.rgb_grp.set_visible(rgb_mode(SETTINGS) == "program" and bool(self.rgb_devs))
+        if hasattr(self, "all_row"):
+            self.all_row.set_visible(rgb_mode(SETTINGS) == "all")
         for k in self.rows:
             if k == self.prof.get("shift_btn"):
                 self.buttons[k].set_label(_("Hypershift key"))

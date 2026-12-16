@@ -126,27 +126,57 @@ def apply_dpi(p, on):
         dpi_state["ours"] = False
 
 
-rgb_state = {"saved": None, "devs": None}
+rgb_state = {"cur": "?", "devs": None}
+
+
+def rgb_want(p, on):
+    s = settings()
+    mode = hm.rgb_mode(s)
+    if mode == "all":
+        return s.get("rgb_all") or "#00aaff"
+    if mode == "program" and on:
+        return (p or {}).get("rgb")
+    return None
 
 
 def apply_rgb(p, on):
-    """RGB per profile (only if switched on in Settings): the profile's colour while the
-    program is active, then exactly the lighting you had before."""
-    want = (p or {}).get("rgb") if on and settings().get("rgb") else None
-    if not want and rgb_state["saved"] is None:
+    """One colour for the whole computer, or a colour per profile. Your own lighting is saved
+    first (also across restarts) and put back exactly when Hypermouse stops colouring."""
+    want = rgb_want(p, on)
+    if want == rgb_state["cur"]:
+        return
+    if want is None and rgb_state["cur"] == "?" and not os.path.exists(hm.RGB_SAVED):
+        rgb_state["cur"] = None
         return
     if rgb_state["devs"] is None:
         rgb_state["devs"] = hm.rgb_devices()
     devs = rgb_state["devs"]
     if want:
-        if rgb_state["saved"] is None:
-            rgb_state["saved"] = {d: hm.get_rgb(d) for d in devs}
+        if not os.path.exists(hm.RGB_SAVED):
+            saved = {}
+            for d in devs:
+                g = hm.get_rgb(d)
+                if g:
+                    saved[str(d[1])] = [g[0], g[1].hex()]
+            with open(hm.RGB_SAVED, "w") as f:
+                json.dump(saved, f)
         for d in devs:
             hm.set_rgb(d, want)
     else:
-        for d, state in rgb_state["saved"].items():
-            hm.restore_rgb(d, state)
-        rgb_state["saved"] = None
+        try:
+            with open(hm.RGB_SAVED) as f:
+                saved = json.load(f)
+        except (OSError, ValueError):
+            saved = {}
+        for d in devs:
+            if str(d[1]) in saved:
+                eff, hx = saved[str(d[1])]
+                hm.restore_rgb(d, (eff, bytes.fromhex(hx)))
+        try:
+            os.remove(hm.RGB_SAVED)
+        except OSError:
+            pass
+    rgb_state["cur"] = want
 
 
 def tick():
@@ -168,7 +198,7 @@ def tick():
                 st["notified"] = cur
         st["last"] = cur
         apply_dpi(p, on)
-        apply_rgb(p, on)
+    apply_rgb(p, on)
     sync_tray(cur, on)
     return True
 

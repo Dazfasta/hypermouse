@@ -266,3 +266,8 @@ Chaque profil peut éclairer ta souris de sa propre couleur. Laisse désactivé 
 Aucune souris à éclairage réglable trouvée.
 Branchée
 Débranchée
+Laisse désactivé si une autre app (OpenRGB, Polychromatic…) gère l'éclairage.
+Désactivé – garder mon éclairage
+Une couleur pour tout l'ordinateur
+Éclairage
+Couleur

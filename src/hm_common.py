@@ -591,8 +591,14 @@ def set_dpi(dev, value):
     return False
 
 
-# ---------------- RGB per profile (openrazer, libratbag) ----------------
+# ---------------- RGB: whole computer or per profile (openrazer, libratbag) ----------------
 RGB_TYPES = ("mouse", "mousemat", "mousedock")
+RGB_SAVED = os.path.join(CONF, "rgb-saved.json")   # your own lighting, to put back afterwards
+
+
+def rgb_mode(settings):
+    """"off" (leave the lighting alone), "all" (one colour everywhere) or "program"."""
+    return settings.get("rgb_mode") or ("program" if settings.get("rgb") else "off")
 
 
 def rgb_devices():

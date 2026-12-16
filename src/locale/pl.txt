@@ -266,3 +266,8 @@ Każdy profil może podświetlić mysz własnym kolorem. Zostaw wyłączone, je�
 Nie znaleziono myszy z regulowanym podświetleniem.
 Podłączona
 Odłączona
+Zostaw wyłączone, jeśli inna aplikacja (OpenRGB, Polychromatic…) steruje podświetleniem.
+Wyłączone – zachowaj moje podświetlenie
+Jeden kolor dla całego komputera
+Podświetlenie
+Kolor

@@ -266,3 +266,8 @@ Cada perfil puede iluminar el ratón con su propio color. Déjalo desactivado si
 No se encontró ningún ratón con iluminación ajustable.
 Conectado
 Desconectado
+Déjalo desactivado si otra app (OpenRGB, Polychromatic…) controla la iluminación.
+Desactivado – mantener mi iluminación
+Un color para todo el ordenador
+Iluminación
+Color

@@ -266,3 +266,8 @@ Cada perfil pode iluminar o mouse com sua própria cor. Deixe desligado se outro
 Nenhum mouse com iluminação ajustável encontrado.
 Conectado
 Desconectado
+Deixe desligado se outro app (OpenRGB, Polychromatic…) controla a iluminação.
+Desligado – manter minha iluminação
+Uma cor para o computador todo
+Iluminação
+Cor

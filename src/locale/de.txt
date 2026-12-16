@@ -266,3 +266,8 @@ Jedes Profil kann deine Maus in eigener Farbe leuchten lassen. Lass es aus, wenn
 Keine Maus mit einstellbarer Beleuchtung gefunden.
 Angeschlossen
 Nicht angeschlossen
+Lass es aus, wenn eine andere App (OpenRGB, Polychromatic…) die Beleuchtung steuert.
+Aus – meine eigene Beleuchtung behalten
+Eine Farbe für den ganzen Computer
+Beleuchtung
+Farbe
