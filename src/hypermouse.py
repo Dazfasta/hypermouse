@@ -198,7 +198,7 @@ def watch_output(callback):
     """Reads xremap's virtual device: only the chosen mice's buttons arrive there (not the keyboard)."""
     def name(code):
         n = ec.KEY.get(code) or ec.BTN.get(code)
-        return n[0] if isinstance(n, list) else n
+        return n[0] if isinstance(n, (list, tuple)) else n   # newer python-evdev gives tuples for codes with two names
     while True:
         dev = None
         for p in evdev.list_devices():
@@ -317,7 +317,7 @@ def pretty_mouse(name):
 def key_from_event(keycode, state):
     """-> ("KEY_X"-kombination | None, namn). None för modifierare/okänt."""
     name = ec.KEY.get(keycode - 8)
-    if isinstance(name, list):
+    if isinstance(name, (list, tuple)):
         name = name[0]
     if not name or name in MODKEYS:
         return None, name
@@ -1259,6 +1259,8 @@ class Win(Adw.ApplicationWindow):
         d.choose(self, None, done)
 
     def highlight(self, src):
+        if not isinstance(src, str) or not src:
+            return False
         if src not in self.rows:
             # a key the mouse sends (budget mice) – but not the app's own output or plain clicks/modifiers
             if src in hm.NOT_BUTTONS or src in hm.output_keys(self.profiles):

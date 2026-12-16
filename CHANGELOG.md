@@ -2,6 +2,8 @@
 
 ## 1.0.1
 
+- Linux: a normal left click could show up as a new button called "Mouse key Choose" (newer python-evdev)
+
 - "Run command / script" is now a normal choice for every button (no need to switch on advanced features)
 - macOS: fixed some untranslated texts in the button dialog
 
