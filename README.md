@@ -36,6 +36,8 @@ Hypermouse gives you the features of Razer Synapse, Logitech G Hub and X-Mouse B
 | Macros with your own timing, turbo, tap/hold | ✅ | ⚙️ |
 | Hypershift (a second layer for every button) | ✅ | ⚙️ |
 | DPI per game (Razer, Logitech and more – Linux) | ✅ | ❌ |
+| RGB per program or for the whole computer (Linux) | ✅ | ❌ |
+| Mouse battery and plugged in / unplugged (Linux) | ✅ | ❌ |
 | Emergency stop, tray icon, backups | ✅ | ❌ |
 
 ## Features
@@ -60,6 +62,9 @@ Simple by default – everything extra lives behind **Settings → Advanced feat
 - 🧬 **Hypershift** – hold one button and every other button gets a second binding.
 - 🔀 **Switch profile** with a mouse button.
 - 🎚️ **DPI per profile** – back to normal when you leave the game (OpenRazer / libratbag).
+- 🎨 **Lighting** – one colour everywhere or a colour per program; static, breathing, rainbow, wave
+  and ready-made colours. Your own lighting comes back when you turn it off (Linux, off by default).
+- 🔋 **Battery** – each wireless mouse's battery and whether it's plugged in, right in the title bar (Linux).
 - 📝 **Type text** and **run commands or scripts**.
 - 💾 **Export / import** profiles to share them, plus **automatic backups**.
 

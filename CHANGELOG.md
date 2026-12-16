@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0
+
+- 🎨 **Lighting (Linux)** – a new tab: leave your lighting alone, one colour for the whole computer,
+  or a colour per program. Effects: static, breathing, rainbow and wave, plus ready-made colours.
+  Your own lighting is saved first and comes back exactly when you switch it off. Off by default,
+  so OpenRGB and Polychromatic keep working. Razer (OpenRazer) and Logitech & more (libratbag).
+- 🔋 **Battery (Linux)** – each wireless mouse's name, battery level and plugged in / unplugged
+  in the middle of the title bar, updated every few seconds
+- Every setting now explains itself when you hover over it – in all languages
+- The page name in the title bar is gone (the tabs already show where you are)
+
 ## 1.0.1
 
 - Linux: a normal left click could show up as a new button called "Mouse key Choose" (newer python-evdev)
