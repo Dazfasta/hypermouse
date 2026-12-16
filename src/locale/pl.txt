@@ -271,3 +271,9 @@ Wyłączone – zachowaj moje podświetlenie
 Jeden kolor dla całego komputera
 Podświetlenie
 Kolor
+Efekt
+Stały kolor
+Oddychanie
+Tęcza
+Fala
+Gotowe kolory

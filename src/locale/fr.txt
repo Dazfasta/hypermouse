@@ -271,3 +271,9 @@ Désactivé – garder mon éclairage
 Une couleur pour tout l'ordinateur
 Éclairage
 Couleur
+Effet
+Couleur fixe
+Respiration
+Arc-en-ciel
+Vague
+Couleurs prêtes

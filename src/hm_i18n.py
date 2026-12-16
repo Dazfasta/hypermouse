@@ -190,6 +190,12 @@ SV = {
     'One colour for the whole computer': 'En färg för hela datorn',
     'Lighting': 'Belysning',
     'Colour': 'Färg',
+    'Effect': 'Effekt',
+    'Static colour': 'Fast färg',
+    'Breathing': 'Andning',
+    'Rainbow': 'Regnbåge',
+    'Wave': 'Våg',
+    'Ready-made colours': 'Färdiga färger',
 }
 KEYS = list(SV)  # the English texts, in the order used by the files in locale/
 LOCALE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "locale")

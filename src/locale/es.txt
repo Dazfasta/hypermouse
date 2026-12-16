@@ -271,3 +271,9 @@ Desactivado – mantener mi iluminación
 Un color para todo el ordenador
 Iluminación
 Color
+Efecto
+Color fijo
+Respiración
+Arcoíris
+Ola
+Colores listos

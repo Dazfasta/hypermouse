@@ -635,16 +635,40 @@ def get_rgb(dev):
     return None
 
 
-def set_rgb(dev, color):
-    """color: "#rrggbb"."""
-    r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))
+RGB_PRESETS = ["#44d62c", "#0080ff", "#8000ff", "#ff2a9d", "#ff3000", "#ffb000", "#7fe9ff", "#ffffff"]
+
+
+def parse_rgb(value):
+    """"#rrggbb" | "breath:#rrggbb" | "spectrum" | "wave"  ->  (effect, "#rrggbb" or None)"""
+    value = value or ""
+    if value.startswith("#"):
+        return "static", value
+    kind, _sep, col = value.partition(":")
+    return kind, (col or None)
+
+
+def set_rgb(dev, value):
+    effect, color = parse_rgb(value)
+    r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5)) if color else (0, 170, 255)
     try:
         if dev[0] == "openrazer":
             d = _razer(dev[1])
-            return bool(d is not None and d.fx.static(r, g, b))
+            if d is None:
+                return False
+            fx = d.fx
+            if effect == "breath" and fx.has("breath_single"):
+                return bool(fx.breath_single(r, g, b))
+            if effect == "wave" and fx.has("wave"):
+                return bool(fx.wave(1))
+            if effect in ("spectrum", "wave") and fx.has("spectrum"):
+                return bool(fx.spectrum())
+            return bool(fx.static(r, g, b))
         if dev[0] == "ratbag":
-            return subprocess.run(["ratbagctl", dev[1], "led", "0", "set", "mode", "on", "color", color[1:]],
-                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+            mode = {"breath": "breathing", "spectrum": "cycle", "wave": "cycle"}.get(effect, "on")
+            args = ["ratbagctl", dev[1], "led", "0", "set", "mode", mode]
+            if mode != "cycle":
+                args += ["color", "%02x%02x%02x" % (r, g, b)]
+            return subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
     except Exception:
         pass
     return False

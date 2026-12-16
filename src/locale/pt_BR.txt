@@ -271,3 +271,9 @@ Desligado – manter minha iluminação
 Uma cor para o computador todo
 Iluminação
 Cor
+Efeito
+Cor fixa
+Respiração
+Arco-íris
+Onda
+Cores prontas

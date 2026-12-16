@@ -37,7 +37,7 @@ STOP_KEY = "<Control><Alt>End"
 
 
 def _app_names():
-    """window class -> program name, from installed programs (.desktop)."""
+    """window -> program name, from installed programs (.desktop)."""
     m = {}
     for ai in Gio.AppInfo.get_all():
         try:
@@ -327,6 +327,72 @@ def key_from_event(keycode, state):
     if state & Gdk.ModifierType.ALT_MASK: mods.append("Alt")
     if state & Gdk.ModifierType.SUPER_MASK: mods.append("Super")
     return "-".join(mods + [name]), name
+
+
+class LightingRows:
+    """Effect + colour + ready-made colours. value: "#rrggbb", "breath:#rrggbb", "spectrum" or "wave"."""
+    EFFECTS = [("static", "Static colour"), ("breath", "Breathing"), ("spectrum", "Rainbow"), ("wave", "Wave")]
+    _css = False
+
+    def __init__(self, on_change):
+        self.on_change, self.filling = on_change, False
+        if not LightingRows._css:
+            prov = Gtk.CssProvider()
+            prov.load_from_string("".join(f".hm-sw-{c[1:]} {{ background: {c}; min-width: 26px; min-height: 26px; "
+                                          f"padding: 0; border-radius: 999px; }}" for c in RGB_PRESETS))
+            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov,
+                                                      Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            LightingRows._css = True
+        self.effect = Adw.ComboRow(title=_("Effect"), model=Gtk.StringList.new([_(e[1]) for e in self.EFFECTS]))
+        self.effect.connect("notify::selected", self.changed)
+        self.color_row = Adw.ActionRow(title=_("Colour"))
+        self.btn = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False), valign=Gtk.Align.CENTER)
+        self.btn.connect("notify::rgba", self.changed)
+        self.color_row.add_suffix(self.btn)
+        self.color_row.set_activatable_widget(self.btn)
+        self.ready = Adw.ActionRow(title=_("Ready-made colours"))
+        box = Gtk.Box(spacing=8, valign=Gtk.Align.CENTER)
+        for c in RGB_PRESETS:
+            b = Gtk.Button(css_classes=[f"hm-sw-{c[1:]}"], tooltip_text=c)
+            b.connect("clicked", lambda _b, c=c: self.btn.set_rgba(self._rgba(c)))
+            box.append(b)
+        self.ready.add_suffix(box)
+        self.rows = [self.effect, self.color_row, self.ready]
+
+    @staticmethod
+    def _rgba(c):
+        x = Gdk.RGBA()
+        x.parse(c)
+        return x
+
+    def add_to(self, grp):
+        for r in self.rows:
+            grp.add(r)
+
+    def set_visible(self, on):
+        self.effect.set_visible(on)
+        has_col = self.EFFECTS[self.effect.get_selected()][0] in ("static", "breath")
+        self.color_row.set_visible(on and has_col)
+        self.ready.set_visible(on and has_col)
+
+    def set_value(self, value):
+        self.filling = True
+        eff, col = parse_rgb(value)
+        self.effect.set_selected(next((i for i, e in enumerate(self.EFFECTS) if e[0] == eff), 0))
+        self.btn.set_rgba(self._rgba(col or "#00aaff"))
+        self.filling = False
+        self.set_visible(self.effect.get_visible())
+
+    def value(self):
+        c = self.btn.get_rgba()
+        col = "#%02x%02x%02x" % (round(c.red * 255), round(c.green * 255), round(c.blue * 255))
+        eff = self.EFFECTS[self.effect.get_selected()][0]
+        return {"static": col, "breath": "breath:" + col}.get(eff, eff)
+
+    def changed(self, *_p):
+        self.set_visible(self.effect.get_visible())
+        if not self.filling:
+            self.on_change(self.value())
 
 
 class KeyPicker(Gtk.Box):
@@ -793,11 +859,10 @@ class Win(Adw.ApplicationWindow):
         self.rgb_grp = Adw.PreferencesGroup()
         self.rgb_row = Adw.SwitchRow(title=_("Own colour in this profile"),
                                      subtitle=_("Your normal lighting comes back when you leave the program."))
-        self.rgb_btn = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False), valign=Gtk.Align.CENTER)
-        self.rgb_row.add_suffix(self.rgb_btn)
         self.rgb_row.connect("notify::active", self.on_rgb_changed)
-        self.rgb_btn.connect("notify::rgba", self.on_rgb_changed)
         self.rgb_grp.add(self.rgb_row)
+        self.rgb_ed = LightingRows(lambda _v: self.on_rgb_changed())
+        self.rgb_ed.add_to(self.rgb_grp)
         self.rgb_grp.set_visible(False)
 
         # --- möss ---
@@ -909,19 +974,11 @@ class Win(Adw.ApplicationWindow):
         mrow = Adw.ComboRow(title=_("Lighting"), model=Gtk.StringList.new([m[1] for m in modes]),
                             sensitive=bool(rgbd) or rgb_mode(SETTINGS) != "off")
         mrow.set_selected(next(i for i, m in enumerate(modes) if m[0] == rgb_mode(SETTINGS)))
-        self.all_row = Adw.ActionRow(title=_("Colour"))
-        self.all_btn = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False), valign=Gtk.Align.CENTER)
-        c0 = Gdk.RGBA()
-        c0.parse(SETTINGS.get("rgb_all") or "#00aaff")
-        self.all_btn.set_rgba(c0)
-        self.all_row.add_suffix(self.all_btn)
-        self.all_row.set_activatable_widget(self.all_btn)
-
-        def on_all(btn, _p):
-            c = btn.get_rgba()
-            SETTINGS["rgb_all"] = "#%02x%02x%02x" % (round(c.red * 255), round(c.green * 255), round(c.blue * 255))
+        def on_all(v):
+            SETTINGS["rgb_all"] = v
             self.persist(None)
-        self.all_btn.connect("notify::rgba", on_all)
+        self.all_ed = LightingRows(on_all)
+        self.all_ed.set_value(SETTINGS.get("rgb_all") or "#00aaff")
 
         def on_mode(r, _p):
             SETTINGS["rgb_mode"] = modes[r.get_selected()][0]
@@ -930,7 +987,7 @@ class Win(Adw.ApplicationWindow):
             self.refresh()
         mrow.connect("notify::selected", on_mode)
         rgrp.add(mrow)
-        rgrp.add(self.all_row)
+        self.all_ed.add_to(rgrp)
         page_rgb.add(rgrp)
         page_rgb.add(self.rgb_grp)
 
@@ -1038,16 +1095,14 @@ class Win(Adw.ApplicationWindow):
         self._filling_every = True
         self.on_row.set_active(not self.prof.get("off"))
         self.dpi_row.set_value(int(self.prof.get("dpi") or 0))
-        col = Gdk.RGBA()
-        col.parse(self.prof.get("rgb") or "#00aaff")
-        self.rgb_btn.set_rgba(col)
+        self.rgb_ed.set_value(self.prof.get("rgb") or "#00aaff")
         self.rgb_row.set_active(bool(self.prof.get("rgb")))
-        self.rgb_btn.set_sensitive(bool(self.prof.get("rgb")))
+        self.rgb_ed.set_visible(bool(self.prof.get("rgb")))
         self._filling_every = False
         self.dpi_grp.set_visible(adv and bool(self.dpi_devs))
         self.rgb_grp.set_visible(rgb_mode(SETTINGS) == "program" and bool(self.rgb_devs))
-        if hasattr(self, "all_row"):
-            self.all_row.set_visible(rgb_mode(SETTINGS) == "all")
+        if hasattr(self, "all_ed"):
+            self.all_ed.set_visible(rgb_mode(SETTINGS) == "all")
         for k in self.rows:
             if k == self.prof.get("shift_btn"):
                 self.buttons[k].set_label(_("Hypershift key"))
@@ -1119,10 +1174,9 @@ class Win(Adw.ApplicationWindow):
         if getattr(self, "_filling_every", False):
             return
         on = self.rgb_row.get_active()
-        self.rgb_btn.set_sensitive(on)
+        self.rgb_ed.set_visible(on)
         if on:
-            c = self.rgb_btn.get_rgba()
-            self.prof["rgb"] = "#%02x%02x%02x" % (round(c.red * 255), round(c.green * 255), round(c.blue * 255))
+            self.prof["rgb"] = self.rgb_ed.value()
         else:
             self.prof.pop("rgb", None)
         self.persist(None)

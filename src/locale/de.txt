@@ -271,3 +271,9 @@ Aus – meine eigene Beleuchtung behalten
 Eine Farbe für den ganzen Computer
 Beleuchtung
 Farbe
+Effekt
+Feste Farbe
+Atmen
+Regenbogen
+Welle
+Fertige Farben
