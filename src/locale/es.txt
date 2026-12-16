@@ -277,3 +277,17 @@ Respiración
 Arcoíris
 Ola
 Colores listos
+Fijo
+Un color que se queda encendido
+El color aparece y desaparece lentamente
+Recorre todos los colores
+Los colores fluyen por el dispositivo
+Cómo se comporta la luz
+Elige el color que quieras
+Haz clic en un color para usarlo
+Hypermouse no toca tu iluminación
+Todo el ordenador
+La misma luz en todas partes
+Por programa
+Cada programa puede tener su propia luz
+Dale a este programa su propia luz

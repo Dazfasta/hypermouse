@@ -277,3 +277,17 @@ Respiration
 Arc-en-ciel
 Vague
 Couleurs prêtes
+Fixe
+Une couleur qui reste allumée
+La couleur s'allume et s'éteint doucement
+Passe par toutes les couleurs
+Les couleurs défilent sur l'appareil
+Comment la lumière se comporte
+Choisis la couleur que tu veux
+Clique sur une couleur pour l'utiliser
+Hypermouse ne touche pas à ton éclairage
+Tout l'ordinateur
+La même lumière partout
+Par programme
+Chaque programme peut avoir sa propre lumière
+Donne à ce programme sa propre lumière

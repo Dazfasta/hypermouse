@@ -277,3 +277,17 @@ Oddychanie
 Tęcza
 Fala
 Gotowe kolory
+Stały
+Jeden kolor, który cały czas świeci
+Kolor powoli rozjaśnia się i gaśnie
+Przechodzi przez wszystkie kolory
+Kolory płyną przez urządzenie
+Jak zachowuje się światło
+Wybierz dowolny kolor
+Kliknij kolor, aby go użyć
+Hypermouse nie zmienia podświetlenia
+Cały komputer
+To samo światło wszędzie
+Dla programu
+Każdy program może mieć własne światło
+Nadaj temu programowi własne światło

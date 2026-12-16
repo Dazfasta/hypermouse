@@ -277,3 +277,17 @@ Atmen
 Regenbogen
 Welle
 Fertige Farben
+Statisch
+Eine Farbe, die dauerhaft leuchtet
+Die Farbe wird langsam heller und dunkler
+Wechselt durch alle Farben
+Farben fließen über das Gerät
+Wie sich das Licht verhält
+Wähle eine beliebige Farbe
+Klicke auf eine Farbe, um sie zu nutzen
+Hypermouse lässt deine Beleuchtung in Ruhe
+Ganzer Computer
+Überall das gleiche Licht
+Pro Programm
+Jedes Programm kann sein eigenes Licht haben
+Gib diesem Programm ein eigenes Licht

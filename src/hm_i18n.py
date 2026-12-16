@@ -196,6 +196,20 @@ SV = {
     'Rainbow': 'Regnbåge',
     'Wave': 'Våg',
     'Ready-made colours': 'Färdiga färger',
+    'Static': 'Fast',
+    'One colour that stays on': 'En färg som lyser hela tiden',
+    'The colour slowly fades in and out': 'Färgen tonas långsamt upp och ner',
+    'Cycles through every colour': 'Går igenom alla färger',
+    'Colours flow across the device': 'Färgerna flyter över enheten',
+    'How the light behaves': 'Hur ljuset beter sig',
+    'Pick any colour you like': 'Välj vilken färg du vill',
+    'Click a colour to use it': 'Klicka på en färg för att använda den',
+    'Hypermouse leaves your lighting alone': 'Hypermouse rör inte din belysning',
+    'Whole computer': 'Hela datorn',
+    'Same light everywhere': 'Samma ljus överallt',
+    'Per program': 'Per program',
+    'Each program can have its own light': 'Varje program kan ha sitt eget ljus',
+    'Give this program its own light': 'Ge det här programmet ett eget ljus',
 }
 KEYS = list(SV)  # the English texts, in the order used by the files in locale/
 LOCALE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "locale")

@@ -331,7 +331,8 @@ def key_from_event(keycode, state):
 
 class LightingRows:
     """Effect + colour + ready-made colours. value: "#rrggbb", "breath:#rrggbb", "spectrum" or "wave"."""
-    EFFECTS = [("static", "Static colour"), ("breath", "Breathing"), ("spectrum", "Rainbow"), ("wave", "Wave")]
+    EFFECTS = [("static", "Static", "One colour that stays on"), ("breath", "Breathing", "The colour slowly fades in and out"),
+               ("spectrum", "Rainbow", "Cycles through every colour"), ("wave", "Wave", "Colours flow across the device")]
     _css = False
 
     def __init__(self, on_change):
@@ -343,14 +344,15 @@ class LightingRows:
             Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov,
                                                       Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
             LightingRows._css = True
-        self.effect = Adw.ComboRow(title=_("Effect"), model=Gtk.StringList.new([_(e[1]) for e in self.EFFECTS]))
+        self.effect = Adw.ComboRow(title=_("Effect"), model=Gtk.StringList.new([_(e[1]) for e in self.EFFECTS]),
+                                   tooltip_text=_("How the light behaves"))
         self.effect.connect("notify::selected", self.changed)
-        self.color_row = Adw.ActionRow(title=_("Colour"))
+        self.color_row = Adw.ActionRow(title=_("Colour"), tooltip_text=_("Pick any colour you like"))
         self.btn = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False), valign=Gtk.Align.CENTER)
         self.btn.connect("notify::rgba", self.changed)
         self.color_row.add_suffix(self.btn)
         self.color_row.set_activatable_widget(self.btn)
-        self.ready = Adw.ActionRow(title=_("Ready-made colours"))
+        self.ready = Adw.ActionRow(title=_("Ready-made colours"), tooltip_text=_("Click a colour to use it"))
         box = Gtk.Box(spacing=8, valign=Gtk.Align.CENTER)
         for c in RGB_PRESETS:
             b = Gtk.Button(css_classes=[f"hm-sw-{c[1:]}"], tooltip_text=c)
@@ -381,6 +383,7 @@ class LightingRows:
         self.effect.set_selected(next((i for i, e in enumerate(self.EFFECTS) if e[0] == eff), 0))
         self.btn.set_rgba(self._rgba(col or "#00aaff"))
         self.filling = False
+        self.effect.set_subtitle(_(self.EFFECTS[self.effect.get_selected()][2]))
         self.set_visible(self.effect.get_visible())
 
     def value(self):
@@ -390,6 +393,7 @@ class LightingRows:
         return {"static": col, "breath": "breath:" + col}.get(eff, eff)
 
     def changed(self, *_p):
+        self.effect.set_subtitle(_(self.EFFECTS[self.effect.get_selected()][2]))
         self.set_visible(self.effect.get_visible())
         if not self.filling:
             self.on_change(self.value())
@@ -857,7 +861,7 @@ class Win(Adw.ApplicationWindow):
         # RGB per profil (av som standard – slås på i Inställningar)
         self.rgb_devs = rgb_devices()
         self.rgb_grp = Adw.PreferencesGroup()
-        self.rgb_row = Adw.SwitchRow(title=_("Own colour in this profile"),
+        self.rgb_row = Adw.SwitchRow(title=_("Own colour in this profile"), tooltip_text=_("Give this program its own light"),
                                      subtitle=_("Your normal lighting comes back when you leave the program."))
         self.rgb_row.connect("notify::active", self.on_rgb_changed)
         self.rgb_grp.add(self.rgb_row)
@@ -969,11 +973,14 @@ class Win(Adw.ApplicationWindow):
         rgrp = Adw.PreferencesGroup(title=_("Lighting (RGB)"),
                                     description=_("Leave it off if another app (OpenRGB, Polychromatic…) controls your lighting.")
                                     if rgbd else _("No mouse with adjustable lighting found."))
-        modes = [("off", _("Off – keep my own lighting")), ("all", _("One colour for the whole computer")),
-                 ("program", _("Colour per program"))]
+        modes = [("off", _("Off"), _("Hypermouse leaves your lighting alone")),
+                 ("all", _("Whole computer"), _("Same light everywhere")),
+                 ("program", _("Per program"), _("Each program can have its own light"))]
         mrow = Adw.ComboRow(title=_("Lighting"), model=Gtk.StringList.new([m[1] for m in modes]),
-                            sensitive=bool(rgbd) or rgb_mode(SETTINGS) != "off")
+                            sensitive=bool(rgbd) or rgb_mode(SETTINGS) != "off",
+                            tooltip_text="\n".join(f"{m[1]}: {m[2]}" for m in modes))
         mrow.set_selected(next(i for i, m in enumerate(modes) if m[0] == rgb_mode(SETTINGS)))
+        mrow.set_subtitle(modes[mrow.get_selected()][2])
         def on_all(v):
             SETTINGS["rgb_all"] = v
             self.persist(None)
@@ -982,6 +989,7 @@ class Win(Adw.ApplicationWindow):
 
         def on_mode(r, _p):
             SETTINGS["rgb_mode"] = modes[r.get_selected()][0]
+            r.set_subtitle(modes[r.get_selected()][2])
             SETTINGS.pop("rgb", None)
             self.persist(None)
             self.refresh()

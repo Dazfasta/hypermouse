@@ -277,3 +277,17 @@ Respiração
 Arco-íris
 Onda
 Cores prontas
+Fixo
+Uma cor que fica acesa
+A cor acende e apaga devagar
+Passa por todas as cores
+As cores fluem pelo dispositivo
+Como a luz se comporta
+Escolha a cor que quiser
+Clique em uma cor para usá-la
+O Hypermouse não mexe na sua iluminação
+Computador todo
+A mesma luz em todo lugar
+Por programa
+Cada programa pode ter sua própria luz
+Dê a este programa uma luz própria
