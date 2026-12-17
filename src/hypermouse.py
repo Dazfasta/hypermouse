@@ -1056,6 +1056,13 @@ class Win(Adw.ApplicationWindow):
         if DONATE_URL:
             links.append(("emote-love-symbolic", _("Donate"), _("Hypermouse is free – a small gift keeps it going"),
                           DONATE_URL))
+        self.ver_row = Adw.ActionRow(title=_("Version {}").format(VERSION), subtitle=_("Up to date"))
+        self.ver_row.add_prefix(Gtk.Image(icon_name="software-update-available-symbolic"))
+        self.ver_btn = Gtk.Button(label=_("Check for updates"), valign=Gtk.Align.CENTER,
+                                  tooltip_text=_("Asks GitHub right now if there is a newer Hypermouse"))
+        self.ver_btn.connect("clicked", self.on_check_update)
+        self.ver_row.add_suffix(self.ver_btn)
+        about.add(self.ver_row)
         for icon, title, sub, url in links:
             row = Adw.ActionRow(title=title, subtitle=sub, activatable=True, tooltip_text=sub)
             row.add_prefix(Gtk.Image(icon_name=icon))
@@ -1134,7 +1141,20 @@ class Win(Adw.ApplicationWindow):
         return self.prof["binds"]
 
     # ---------- updates ----------
+    def on_check_update(self, *_a):
+        self.ver_btn.set_sensitive(False)
+        self.ver_row.set_subtitle(_("Checking…"))
+
+        def done(ver):
+            self.ver_btn.set_sensitive(True)
+            self.ver_row.set_subtitle(_("Hypermouse {} is available").format(ver) if ver else _("Up to date"))
+            self.show_update(ver)  # the bar at the top gets the Update button
+            return False
+        threading.Thread(target=lambda: GLib.idle_add(done, hm.newer_version(force=True)), daemon=True).start()
+
     def show_update(self, ver):
+        if ver and hasattr(self, "ver_row"):
+            self.ver_row.set_subtitle(_("Hypermouse {} is available").format(ver))
         if ver:
             self.new_ver = ver
             if hm.self_installed():

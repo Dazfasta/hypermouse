@@ -333,3 +333,8 @@ Wird installiert… (Passwort eingeben)
 Aktualisierung fehlgeschlagen
 Schließen
 Es wurde nichts geändert. Versuch es später noch einmal oder nutze den Einzeiler-Installer.
+Version {}
+Aktuell
+Nach Updates suchen
+Wird geprüft…
+Fragt GitHub sofort, ob es ein neueres Hypermouse gibt

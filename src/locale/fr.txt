@@ -333,3 +333,8 @@ Installation… (saisis ton mot de passe)
 La mise à jour a échoué
 Fermer
 Rien n'a été modifié. Réessaie plus tard ou utilise l'installateur en une ligne.
+Version {}
+À jour
+Rechercher des mises à jour
+Vérification…
+Demande tout de suite à GitHub s’il existe un Hypermouse plus récent

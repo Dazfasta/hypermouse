@@ -333,3 +333,8 @@ Instalando… (escribe tu contraseña)
 La actualización falló
 Cerrar
 No se cambió nada. Inténtalo más tarde o usa el instalador de una línea.
+Versión {}
+Al día
+Buscar actualizaciones
+Comprobando…
+Pregunta ahora a GitHub si hay un Hypermouse más nuevo

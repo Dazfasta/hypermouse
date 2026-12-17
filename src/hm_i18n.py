@@ -252,6 +252,11 @@ SV = {
     'Update failed': 'Uppdateringen misslyckades',
     'Close': 'Stäng',
     'Nothing was changed. Try again later or use the one-line installer.': 'Inget ändrades. Försök igen senare eller använd installationsraden.',
+    'Version {}': 'Version {}',
+    'Up to date': 'Senaste versionen',
+    'Check for updates': 'Sök efter uppdateringar',
+    'Checking…': 'Kollar…',
+    'Asks GitHub right now if there is a newer Hypermouse': 'Frågar GitHub direkt om det finns en nyare Hypermouse',
 }
 KEYS = list(SV)  # the English texts, in the order used by the files in locale/
 LOCALE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "locale")

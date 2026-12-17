@@ -5,7 +5,8 @@
 - LibreOffice profiles now work on KDE, X11 and XWayland too (LibreOffice's windows can be called
   "Soffice", "soffice.bin" … there – all of them count as LibreOffice now)
 - Double-click (or middle-click) the tray icon to open Hypermouse
-- Send feedback has moved to the bottom of Settings
+- Send feedback has moved to the bottom of Settings, next to the version and a **Check for updates** button
+- New versions are found sooner: checked each time you open Hypermouse (at most every 3 hours)
 
 ## 1.1.2 (Linux)
 

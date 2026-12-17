@@ -333,3 +333,8 @@ Instalowanie… (wpisz hasło)
 Aktualizacja nie powiodła się
 Zamknij
 Nic nie zostało zmienione. Spróbuj później lub użyj instalatora w jednej linii.
+Wersja {}
+Aktualna
+Sprawdź aktualizacje
+Sprawdzanie…
+Pyta GitHub teraz, czy jest nowszy Hypermouse
