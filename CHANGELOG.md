@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.3 (Linux)
+
+- LibreOffice profiles now work on KDE, X11 and XWayland too (LibreOffice's windows can be called
+  "Soffice", "soffice.bin" … there – all of them count as LibreOffice now)
+- Double-click (or middle-click) the tray icon to open Hypermouse
+- Send feedback has moved to the bottom of Settings
+
 ## 1.1.2 (Linux)
 
 - **Updates from the app** – when a new version is out, a bar at the top says so; one click downloads

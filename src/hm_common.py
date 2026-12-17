@@ -3,7 +3,7 @@ import json, os, shutil, subprocess, sys, time
 from hm_i18n import _, set_language
 
 APP_ID = "io.github.dazfasta.Hypermouse"
-VERSION = "1.1.2"
+VERSION = "1.1.3"
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "hypermouse")
 RUN = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
@@ -323,13 +323,28 @@ def _families():
     return m
 
 
+LO_PATTERN = "/(?i)(soffice|libreoffice)/"  # every LibreOffice window, whatever case or suffix (soffice.bin, Soffice …)
+
+
 def app_classes(apps):
-    """A profile's programs plus the other window names the same programs can have."""
+    """A profile's programs plus the other window names the same programs can have.
+    Entries between slashes are patterns (xremap regex)."""
     fam = _families()
     out = list(apps or [])
     for a in list(out):
         out += [x for x in fam.get(a, fam.get(a.lower(), ())) if x not in out]
+    if any("soffice" in a.lower() or "libreoffice" in a.lower() for a in out) and LO_PATTERN not in out:
+        out.append(LO_PATTERN)
     return out
+
+
+def app_matches(cls, apps):
+    """Does the window class cls belong to one of these programs?"""
+    import re
+    for a in app_classes(apps):
+        if a == cls or (len(a) > 2 and a[0] == a[-1] == "/" and re.search(a[1:-1], cls)):
+            return True
+    return False
 
 
 REPO = "Dazfasta/hypermouse"
@@ -589,7 +604,7 @@ def can_list_windows():
 def profile_for(cls, profiles):
     """The profile that applies to this window class (program profiles before 'everywhere')."""
     for p in profiles:
-        if cls and not p.get("everywhere") and cls in app_classes(p.get("apps")):
+        if cls and not p.get("everywhere") and app_matches(cls, p.get("apps")):
             return p
     for p in profiles:
         if p.get("everywhere"):
@@ -617,7 +632,7 @@ def next_profile():
     SETTINGS.update(data.get("settings") or {})
     set_language(SETTINGS.get("language"))
     cls = active_window()
-    group = [p for p in profiles if not p.get("everywhere") and cls and cls in app_classes(p.get("apps"))]
+    group = [p for p in profiles if not p.get("everywhere") and cls and app_matches(cls, p.get("apps"))]
     if not group:
         group = [p for p in profiles if p.get("everywhere")]
     if len(group) < 2:
