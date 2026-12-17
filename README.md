@@ -95,24 +95,25 @@ Interception driver – Hypermouse offers to install it under **Settings → Mic
 
 It lives in the menu bar. Build it yourself with `mac/build.sh` (needs only `xcode-select --install`).
 
-### Linux – any distribution (one line)
+### Linux – any distribution
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/Dazfasta/hypermouse/main/install.sh | bash
-```
+There is no file to download on Linux – one line installs everything:
+
+1. Open the **Terminal** (press **Ctrl + Alt + T**, or search for "Terminal" in your app menu).
+2. Copy this line, paste it into the terminal (**Ctrl + Shift + V**) and press **Enter**:
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/Dazfasta/hypermouse/main/install.sh | bash
+   ```
+
+3. Type your password when it asks (nothing shows while you type – that's normal) and press **Enter**.
+4. When it says it's done, **log out and in again**, then open **Hypermouse** from your app menu.
 
 The installer uses your package manager (apt, dnf, zypper or pacman) for the dependencies,
 installs [xremap](https://github.com/xremap/xremap) if you don't have it (the *full* build that works on every desktop),
-and on GNOME also the xremap Shell extension. Then **log out and in again** and open **Hypermouse** from your app menu.
-Move your mouse – it is switched on automatically.
+and on GNOME also the xremap Shell extension. Move your mouse – Hypermouse is switched on automatically.
 
 Uninstall: `curl -fsSL https://raw.githubusercontent.com/Dazfasta/hypermouse/main/install.sh | bash -s -- --uninstall`
-
-### Linux – Arch (AUR)
-
-```sh
-yay -S hypermouse
-```
 
 ### Linux – from source
 
