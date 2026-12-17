@@ -862,6 +862,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         if !CommandLine.arguments.contains("--background") { showWindow() }
         if let d = TestMode.shotsDir { TestMode.shots(d) }
+        if let d = TestMode.updateDir { TestMode.testUpdate(d) }
     }
     func showWindow() {
         if window == nil {

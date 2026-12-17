@@ -1,6 +1,7 @@
 // Hidden test modes (used to test Hypermouse without a person at the Mac):
 //   --shots DIR   renders each page of the window to PNG files
 //   --selftest    sends mouse events to itself and checks what comes out (needs Accessibility), log in $TMPDIR
+//   --test-update DIR   checks GitHub, saves a picture of the update bar to DIR, then runs the update
 import AppKit
 import SwiftUI
 
@@ -8,6 +9,18 @@ enum TestMode {
     static var selftest = CommandLine.arguments.contains("--selftest")
     static var shotsDir: String? = { let a = CommandLine.arguments; if let i = a.firstIndex(of: "--shots"), i + 1 < a.count { return a[i + 1] }; return nil }()
     static var active: Bool { selftest || shotsDir != nil }
+    static var updateDir: String? = { let a = CommandLine.arguments; if let i = a.firstIndex(of: "--test-update"), i + 1 < a.count { return a[i + 1] }; return nil }()
+    static func testUpdate(_ dir: String) {
+        AppState.shared.checkUpdate(force: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+            if let w = AppDelegate.shared.window,
+               let img = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(w.windowNumber), [.boundsIgnoreFraming, .bestResolution]) {
+                try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(dir)/update-bar.png"))
+            }
+            try? "newVer=\(AppState.shared.newVer ?? "nil")\n".write(toFile: "\(dir)/update-check.txt", atomically: true, encoding: .utf8)
+            AppState.shared.doUpdate()
+        }
+    }
 
     static func shots(_ dir: String) {
         let st = AppState.shared
