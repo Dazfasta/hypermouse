@@ -119,9 +119,11 @@ class MainForm : Form {
     int profIndex;
     readonly Dictionary<string, Row> rows = new Dictionary<string, Row>();
     public NotifyIcon Tray;
-    ToolStripMenuItem trayActive, trayOn, trayNotify;
+    ToolStripMenuItem trayActive, trayOn, trayNotify, trayUpd;
     readonly List<string> seenKeypads = new List<string>();
     public const int HotkeyId = 0x484D;
+    string newVer; bool checking, updating, updStarted;
+    System.Windows.Forms.Timer updTimer = new System.Windows.Forms.Timer { Interval = 3 * 3600 * 1000 };
 
     public MainForm() {
         Text = "Hypermouse"; Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -131,6 +133,8 @@ class MainForm : Form {
         BuildTray();
         BuildUi();
         toastTimer.Tick += (s, e) => { toast.Visible = false; toastTimer.Stop(); };
+        updTimer.Tick += (s, e) => CheckUpdate(false); updTimer.Start();
+        HandleCreated += (s, e) => { if (!updStarted) { updStarted = true; CheckUpdate(false); } };
         Engine.ButtonSeen = src => { try { BeginInvoke(new Action(() => Flash(src))); } catch (Exception) { } };
         Engine.ProfileChanged = (p, exe) => { try { BeginInvoke(new Action(() => OnActiveProfile(p, exe))); } catch (Exception) { } };
         Engine.NextProfileRequested = () => { try { BeginInvoke(new Action(NextProfile)); } catch (Exception) { } };
@@ -162,16 +166,21 @@ class MainForm : Form {
         trayOn.Click += (s, e) => ToggleEnabled();
         trayNotify = new ToolStripMenuItem(Tr.T("Profile notices")) { Checked = Model.SetB("notify") };
         trayNotify.Click += (s, e) => { Model.Settings["notify"] = !Model.SetB("notify"); trayNotify.Checked = Model.SetB("notify"); SaveQuiet(); };
+        trayUpd = new ToolStripMenuItem("") { Visible = false, ToolTipText = Tr.T("Downloads and installs the new version. Your profiles are kept.") };
+        trayUpd.Click += (s, e) => { ShowMain(); DoUpdate(); };
         var open = new ToolStripMenuItem(Tr.T("Open Hypermouse")); open.Click += (s, e) => ShowMain();
         var quit = new ToolStripMenuItem(Tr.T("Exit")); quit.Click += (s, e) => { exiting = true; Tray.Visible = false; Engine.Shutdown(); Application.Exit(); };
-        m.Items.AddRange(new ToolStripItem[] { trayActive, new ToolStripSeparator(), trayOn, trayNotify, new ToolStripSeparator(), open, quit });
+        m.Items.AddRange(new ToolStripItem[] { trayActive, new ToolStripSeparator(), trayOn, trayNotify, new ToolStripSeparator(), trayUpd, open, quit });
         Tray.ContextMenuStrip = m;
         Tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) ShowMain(); };
+        Tray.BalloonTipClicked += (s, e) => ShowMain();
         UpdateTray();
     }
     public void ShowMain() { Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); }
     void UpdateTray() {
         var p = Engine.Active;
+        trayUpd.Visible = newVer != null; trayUpd.Enabled = !updating;
+        if (newVer != null) trayUpd.Text = Tr.F("Hypermouse {} is available", newVer) + " – " + Tr.T("Update");
         trayOn.Checked = Engine.Enabled;
         trayActive.Text = !Engine.Enabled ? Tr.T("Mouse bindings are OFF") : p == null ? Tr.T("No profile active") : Tr.F("Active: {}", Model.Name(p));
         Tray.Text = "Hypermouse – " + trayActive.Text;
@@ -332,6 +341,7 @@ class MainForm : Form {
 
     void FillPage() {
         page.SuspendLayout(); page.Controls.Clear();
+        if (newVer != null) UpdateRow(Tr.F("Hypermouse {} is available", newVer), true);
         if (tab == "buttons") ButtonsPage(); else if (tab == "programs") ProgramsPage(); else SettingsPage();
         page.ResumeLayout(); Center();
     }
@@ -491,6 +501,7 @@ class MainForm : Form {
             }
         };
         AddRow(Tr.T("Emergency stop shortcut"), Tr.T("Turns all mouse bindings off and on")).Add(sk);
+        UpdateRow(Tr.F("Version {}", Model.Version), false);
 
         Heading(Tr.T("Mice"));
         if (Intercept.Status == "ok") {
@@ -529,6 +540,59 @@ class MainForm : Form {
             AddRow(Tr.T("Automatic backups"), Tr.T("Keeps the last 10 versions of your profiles. Restore with Import in the ☰ menu."))
                 .Add(Switch(Model.SetB("backups"), on => { Model.Settings["backups"] = on; SaveQuiet(); })).Add(ob);
         }
+    }
+
+    // ---------------- updates ----------------
+    // banner=true: the "new version" bar at the top of every page; false: the Version row in Settings
+    void UpdateRow(string title, bool banner) {
+        string sub = banner ? Tr.T(updating ? "Hypermouse restarts by itself when it is done." : "Downloads and installs the new version. Your profiles are kept.")
+            : checking ? Tr.T("Checking…") : newVer != null ? Tr.F("Hypermouse {} is available", newVer) : Tr.T("Up to date");
+        var r = AddRow(title, sub);
+        if (banner || newVer != null) {
+            var u = Th.Button(updating ? Tr.T("Downloading…") : Tr.T("Update"), true); u.Enabled = !updating;
+            new ToolTip().SetToolTip(u, Tr.T("Downloads and installs the new version. Your profiles are kept."));
+            u.Click += (s, e) => DoUpdate();
+            r.Add(u);
+        }
+        if (!banner) {
+            var c = Th.Button(Tr.T("Check for updates"), false); c.Enabled = !checking && !updating;
+            new ToolTip().SetToolTip(c, Tr.T("Asks GitHub right now if there is a newer Hypermouse"));
+            c.Click += (s, e) => CheckUpdate(true);
+            r.Add(c);
+        }
+    }
+    void CheckUpdate(bool force) {
+        if (checking) return;
+        checking = force; if (force) Rebuild();
+        new Thread(() => {
+            string v = Updater.Newer(force);
+            try { BeginInvoke(new Action(() => {
+                bool told = v != null && Model.SetS("update_told") == v;
+                checking = false; bool changed = v != newVer; newVer = v;
+                if (changed || force) Rebuild();
+                UpdateTray();
+                if (v != null && !told && !Visible) {
+                    Model.Settings["update_told"] = v; SaveQuiet();
+                    Tray.ShowBalloonTip(4000, Tr.F("Hypermouse {} is available", v), Tr.T("Downloads and installs the new version. Your profiles are kept."), ToolTipIcon.Info);
+                }
+            })); } catch (Exception) { }
+        }) { IsBackground = true }.Start();
+    }
+    void DoUpdate() {
+        if (updating || newVer == null) return;
+        updating = true; Rebuild();
+        string ver = newVer;
+        new Thread(() => {
+            string err = null;
+            try { Updater.Install(ver); } catch (Exception ex) { err = ex.Message; }
+            try { BeginInvoke(new Action(() => {
+                if (err == null) { exiting = true; Tray.Visible = false; Engine.Shutdown(); Application.Exit(); return; }
+                updating = false; Rebuild();
+                MessageBox.Show(this, Tr.T("Update failed") + ": " + err + "\n\n" + Tr.T("Nothing was changed. The download page opens so you can get the new version by hand."),
+                    "Hypermouse", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                try { Process.Start("https://github.com/" + Updater.Repo + "/releases/latest"); } catch (Exception) { }
+            })); } catch (Exception) { }
+        }) { IsBackground = true }.Start();
     }
 
     // ---------------- side-button driver (Interception, by Francisco Lopes, LGPL-3.0 for non-commercial use) ----------------
@@ -1002,5 +1066,56 @@ static class Program {
             if (!args.Contains("--tray")) f.Show();
             Application.Run();
         }
+    }
+}
+
+// ---------------- updates: asks GitHub at most every 3 hours (cached), so it costs nothing on a slow computer ----------------
+static class Updater {
+    public const string Repo = "Dazfasta/hypermouse";
+    static string Cache { get { return Path.Combine(Model.Dir, "update.json"); } }
+    static Version V(string s) { Version v; return Version.TryParse((s ?? "").Trim().TrimStart('v'), out v) ? v : new Version(0, 0); }
+    static double Now { get { return (DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds; } }
+    static System.Net.WebClient Web() {
+        System.Net.ServicePointManager.SecurityProtocol = (System.Net.SecurityProtocolType)3072;   // TLS 1.2
+        var wc = new System.Net.WebClient(); wc.Headers["User-Agent"] = "Hypermouse"; return wc;
+    }
+    // -> the newest version on GitHub if it is newer than this one, else null
+    public static string Newer(bool force) {
+        Dictionary<string, object> c = null;
+        try { c = J.D(Json.Parse(File.ReadAllText(Cache, System.Text.Encoding.UTF8))); } catch (Exception) { }
+        double at = c != null ? J.N(J.Get(c, "at"), 0) : 0;
+        string latest = c != null ? J.S(J.Get(c, "latest")) : null;
+        if (force || Now - at > 3 * 3600) {
+            try {
+                using (var wc = Web()) {
+                    wc.Headers["Accept"] = "application/vnd.github+json";
+                    latest = (J.S(J.Get(J.D(Json.Parse(wc.DownloadString("https://api.github.com/repos/" + Repo + "/releases/latest"))), "tag_name")) ?? "").TrimStart('v');
+                }
+                at = Now;
+            } catch (Exception) { at = Now - 2 * 3600; }   // offline: try again in an hour
+            try { Directory.CreateDirectory(Model.Dir); File.WriteAllText(Cache, Json.Write(J.Obj("at", (long)at, "latest", latest ?? "")), System.Text.Encoding.UTF8); } catch (Exception) { }
+        }
+        return !string.IsNullOrEmpty(latest) && V(latest) > V(Model.Version) ? latest : null;
+    }
+    // Downloads the new Hypermouse-Windows.zip and starts a hidden helper that swaps the exe once this one has quit,
+    // then starts the new one. Throws (and changes nothing) if anything goes wrong before the swap.
+    public static void Install(string ver) {
+        string exe = Application.ExecutablePath, dir = Path.GetDirectoryName(exe);
+        string probe = Path.Combine(dir, ".hypermouse-write-test");
+        File.WriteAllText(probe, ""); File.Delete(probe);   // the folder must be writable (not Program Files)
+        string tmp = Path.Combine(Path.GetTempPath(), "hypermouse-update-" + ver);
+        if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
+        Directory.CreateDirectory(tmp);
+        string zip = Path.Combine(tmp, "Hypermouse-Windows.zip"), x = Path.Combine(tmp, "x");
+        using (var wc = Web()) wc.DownloadFile("https://github.com/" + Repo + "/releases/download/v" + ver + "/Hypermouse-Windows.zip", zip);
+        System.IO.Compression.ZipFile.ExtractToDirectory(zip, x);
+        string neu = Path.Combine(x, "Hypermouse.exe");
+        if (!File.Exists(neu) || new FileInfo(neu).Length < 50000) throw new Exception("Hypermouse.exe is missing in the download");
+        Func<string, string> q = t => "'" + t.Replace("'", "''") + "'";
+        string ps = "Wait-Process -Id " + Process.GetCurrentProcess().Id + " -ErrorAction SilentlyContinue; " +
+            "for ($i = 0; $i -lt 40; $i++) { try { Copy-Item -LiteralPath " + q(neu) + " -Destination " + q(exe) + " -Force -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 250 } }; " +
+            "Start-Process -FilePath " + q(exe) + "; Remove-Item -LiteralPath " + q(tmp) + " -Recurse -Force -ErrorAction SilentlyContinue";
+        Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand " +
+            Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(ps))) { UseShellExecute = false, CreateNoWindow = true });
     }
 }

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.4 (Windows and macOS)
+
+- **Updates from the app on Windows and macOS too** – when a new version is out, a bar at the top
+  (and the tray / menu bar menu) says so; one click downloads and installs it, and Hypermouse restarts
+  by itself. Your profiles are kept. Checked at most every 3 hours, so it costs nothing.
+- Settings shows the version and has a **Check for updates** button
+- More of the app is translated on Windows and macOS
+- macOS: after an update, macOS may ask you to allow Accessibility again
+
 ## 1.1.3 (Linux)
 
 - LibreOffice profiles now work on KDE, X11 and XWayland too (LibreOffice's windows can be called

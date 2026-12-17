@@ -15,6 +15,9 @@ final class AppState: ObservableObject {
     @Published var flash: String?
     @Published var trusted = Engine.accessibilityOK(prompt: false)
     @Published var lang = Tr.lang
+    @Published var newVer: String?         // a newer Hypermouse on GitHub
+    @Published var checking = false
+    @Published var updating = false
     var seen: [String] { (Model.settings["seen_buttons"] as? [Any] ?? []).compactMap { $0 as? String } }
 
     var prof: Dict? { profIndex >= 0 && profIndex < Model.profiles.count ? Model.profiles[profIndex] : nil }
@@ -32,6 +35,37 @@ final class AppState: ObservableObject {
     func show(_ s: String) {
         toast = s; toastTimer?.invalidate()
         toastTimer = Timer.scheduledTimer(withTimeInterval: 2.2, repeats: false) { _ in self.toast = nil }
+    }
+    // ---------- updates ----------
+    func checkUpdate(force: Bool) {
+        if checking { return }
+        checking = force
+        DispatchQueue.global().async {
+            let v = Updater.check(force: force)
+            DispatchQueue.main.async {
+                self.checking = false; self.newVer = v; MenuBar.shared.build()
+                if let v = v, Model.setS("update_told") != v, AppDelegate.shared.window?.isVisible != true {
+                    Model.settings["update_told"] = v; self.saveQuiet()
+                    MenuBar.shared.notify(Tr.f("Hypermouse {} is available", v), T("Downloads and installs the new version. Your profiles are kept."))
+                }
+            }
+        }
+    }
+    func doUpdate() {
+        guard let v = newVer, !updating else { return }
+        updating = true
+        DispatchQueue.global().async {
+            var err: String?
+            do { try Updater.install(v) } catch { err = error.localizedDescription }
+            DispatchQueue.main.async {
+                if err == nil { Engine.releaseAll(); NSApp.terminate(nil); return }
+                self.updating = false
+                let a = NSAlert(); a.messageText = T("Update failed")
+                a.informativeText = (err ?? "") + "\n\n" + T("Nothing was changed. The download page opens so you can get the new version by hand.")
+                a.runModal()
+                NSWorkspace.shared.open(URL(string: "https://github.com/\(Updater.repo)/releases/latest")!)
+            }
+        }
     }
     private var flashTimer: Timer?
     func seenButton(_ src: String) {
@@ -134,6 +168,7 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 ProfileBar()
                 Divider()
+                if st.newVer != nil { UpdateBar(); Divider() }
                 Group {
                     switch st.tab {
                     case "programs": ProgramsPage()
@@ -228,6 +263,27 @@ struct ProfileBar: View {
             st.profIndex = Model.profiles.count - 1
             st.persist(Tr.f("Imported {} profile(s)", list.count))
         } catch { st.show(Tr.f("Could not import: {}", error.localizedDescription)) }
+    }
+}
+
+struct UpdateBar: View {
+    @ObservedObject var st = AppState.shared
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "arrow.down.circle.fill").foregroundStyle(Color.accentColor).font(.title2)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Tr.f("Hypermouse {} is available", st.newVer ?? "")).font(.headline)
+                Text(T(st.updating ? "Hypermouse restarts by itself when it is done." : "Downloads and installs the new version. Your profiles are kept."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if st.updating { ProgressView().controlSize(.small) }
+            Button(st.updating ? T("Downloading…") : T("Update")) { st.doUpdate() }
+                .buttonStyle(.borderedProminent).disabled(st.updating)
+                .help(T("Downloads and installs the new version. Your profiles are kept."))
+        }
+        .padding(.horizontal, 16).padding(.vertical, 10)
+        .background(Color.accentColor.opacity(0.08))
     }
 }
 
@@ -627,6 +683,13 @@ struct SettingsPage: View {
                         }
                     }
                 } label: { VStack(alignment: .leading) { Text(T("Emergency stop shortcut")); Text(T("Turns all mouse bindings off and on")).font(.caption).foregroundStyle(.secondary) } }
+                LabeledContent {
+                    Button(T("Check for updates")) { st.checkUpdate(force: true) }
+                        .disabled(st.checking || st.updating).help(T("Asks GitHub right now if there is a newer Hypermouse"))
+                } label: { VStack(alignment: .leading) {
+                    Text(Tr.f("Version {}", Model.version))
+                    Text(st.checking ? T("Checking…") : st.newVer != nil ? Tr.f("Hypermouse {} is available", st.newVer!) : T("Up to date")).font(.caption).foregroundStyle(.secondary)
+                } }
             }.toggleStyle(.switch)
             Section(T("Permissions")) {
                 perm(T("Accessibility"), T("Needed for all mouse buttons"), st.trusted) { Perm.openAccessibility() }
@@ -715,6 +778,10 @@ final class MenuBar: NSObject {
         let on = NSMenuItem(title: T("Mouse bindings on"), action: #selector(toggleAct), keyEquivalent: ""); on.target = self; on.state = Engine.enabled ? .on : .off; m.addItem(on)
         let nt = NSMenuItem(title: T("Profile notices"), action: #selector(notifyAct), keyEquivalent: ""); nt.target = self; nt.state = Model.setB("notify") ? .on : .off; m.addItem(nt)
         m.addItem(.separator())
+        if let v = AppState.shared.newVer {
+            let u = NSMenuItem(title: Tr.f("Hypermouse {} is available", v) + " – " + T("Update"), action: #selector(updateAct), keyEquivalent: ""); u.target = self
+            u.toolTip = T("Downloads and installs the new version. Your profiles are kept."); u.isEnabled = !AppState.shared.updating; m.addItem(u)
+        }
         let o = NSMenuItem(title: T("Open Hypermouse"), action: #selector(openAct), keyEquivalent: ""); o.target = self; m.addItem(o)
         let q = NSMenuItem(title: T("Quit Hypermouse"), action: #selector(quitAct), keyEquivalent: "q"); q.target = self; m.addItem(q)
         item.menu = m
@@ -724,6 +791,7 @@ final class MenuBar: NSObject {
     @objc func toggleAct() { toggle() }
     @objc func notifyAct() { Model.settings["notify"] = !Model.setB("notify"); AppState.shared.saveQuiet(); build() }
     @objc func openAct() { AppDelegate.shared.showWindow() }
+    @objc func updateAct() { AppDelegate.shared.showWindow(); AppState.shared.doUpdate() }
     @objc func quitAct() { Engine.releaseAll(); NSApp.terminate(nil) }
     func toggle() {
         Engine.enabled.toggle()
@@ -788,6 +856,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
         }
         if TestMode.selftest { TestMode.run(); return }
+        if !TestMode.active {
+            AppState.shared.checkUpdate(force: false)
+            Timer.scheduledTimer(withTimeInterval: 3 * 3600, repeats: true) { _ in AppState.shared.checkUpdate(force: false) }
+        }
         if !CommandLine.arguments.contains("--background") { showWindow() }
         if let d = TestMode.shotsDir { TestMode.shots(d) }
     }
@@ -826,5 +898,75 @@ enum Main {
         app.delegate = AppDelegate.shared
         DistributedNotificationCenter.default().addObserver(forName: .init("io.github.dazfasta.Hypermouse.show"), object: nil, queue: .main) { _ in AppDelegate.shared.showWindow() }
         app.run()
+    }
+}
+
+// ---------- updates: asks GitHub at most every 3 hours (cached), so it costs nothing on a slow computer ----------
+struct UpdateError: LocalizedError { let m: String; var errorDescription: String? { m } }
+enum Updater {
+    static let repo = "Dazfasta/hypermouse"
+    static var cache: URL { Model.dir.appendingPathComponent("update.json") }
+    static func parts(_ s: String) -> [Int] { s.trimmingCharacters(in: CharacterSet(charactersIn: "v ")).split(separator: ".").map { Int($0) ?? 0 } }
+    static func isNewer(_ a: String, than b: String) -> Bool {
+        let x = parts(a), y = parts(b)
+        for i in 0..<max(x.count, y.count) {
+            let p = i < x.count ? x[i] : 0, q = i < y.count ? y[i] : 0
+            if p != q { return p > q }
+        }
+        return false
+    }
+    /// blocking – call off the main thread
+    static func fetch(_ url: String, timeout: Double) -> Data? {
+        var r = URLRequest(url: URL(string: url)!, timeoutInterval: timeout)
+        r.setValue("Hypermouse", forHTTPHeaderField: "User-Agent")
+        r.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        let sem = DispatchSemaphore(value: 0); var out: Data?
+        URLSession.shared.dataTask(with: r) { d, resp, _ in
+            if (resp as? HTTPURLResponse)?.statusCode == 200 { out = d }
+            sem.signal()
+        }.resume()
+        sem.wait(); return out
+    }
+    /// -> the newest version on GitHub if it is newer than this one, else nil
+    static func check(force: Bool) -> String? {
+        var c = ((try? JSONSerialization.jsonObject(with: Data(contentsOf: cache))) as? [String: Any]) ?? [:]
+        let now = Date().timeIntervalSince1970
+        if force || now - ((c["at"] as? Double) ?? 0) > 3 * 3600 {
+            if let d = fetch("https://api.github.com/repos/\(repo)/releases/latest", timeout: 8),
+               let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any], let tag = j["tag_name"] as? String {
+                c = ["at": now, "latest": tag.trimmingCharacters(in: CharacterSet(charactersIn: "v"))]
+            } else { c["at"] = now - 2 * 3600 }   // offline: try again in an hour
+            try? FileManager.default.createDirectory(at: Model.dir, withIntermediateDirectories: true)
+            if let d = try? JSONSerialization.data(withJSONObject: c) { try? d.write(to: cache) }
+        }
+        if let l = c["latest"] as? String, !l.isEmpty, isNewer(l, than: Model.version) { return l }
+        return nil
+    }
+    /// Downloads Hypermouse-macOS.zip, unpacks it and starts a helper that swaps the app once this one has quit,
+    /// then opens the new one. Throws (and changes nothing) if anything goes wrong before the swap.
+    static func install(_ ver: String) throws {
+        let fm = FileManager.default, app = Bundle.main.bundleURL
+        guard app.pathExtension == "app" else { throw UpdateError(m: "Hypermouse is not running from Hypermouse.app") }
+        let parent = app.deletingLastPathComponent()
+        guard fm.isWritableFile(atPath: parent.path) else { throw UpdateError(m: "No permission to write to \(parent.path)") }
+        let tmp = fm.temporaryDirectory.appendingPathComponent("hypermouse-update-\(ver)")
+        try? fm.removeItem(at: tmp)
+        try fm.createDirectory(at: tmp, withIntermediateDirectories: true)
+        guard let data = fetch("https://github.com/\(repo)/releases/download/v\(ver)/Hypermouse-macOS.zip", timeout: 120), data.count > 100_000
+        else { throw UpdateError(m: "The download did not work") }
+        let zip = tmp.appendingPathComponent("Hypermouse-macOS.zip"), x = tmp.appendingPathComponent("x")
+        try data.write(to: zip)
+        let un = Process(); un.executableURL = URL(fileURLWithPath: "/usr/bin/ditto"); un.arguments = ["-x", "-k", zip.path, x.path]
+        try un.run(); un.waitUntilExit()
+        let neu = x.appendingPathComponent("Hypermouse.app")
+        guard un.terminationStatus == 0, fm.fileExists(atPath: neu.appendingPathComponent("Contents/MacOS/Hypermouse").path)
+        else { throw UpdateError(m: "The download is damaged") }
+        func q(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+        let old = tmp.appendingPathComponent("old.app")
+        let sh = "while kill -0 \(ProcessInfo.processInfo.processIdentifier) 2>/dev/null; do sleep 0.3; done; " +
+            "if mv \(q(app.path)) \(q(old.path)); then mv \(q(neu.path)) \(q(app.path)) || mv \(q(old.path)) \(q(app.path)); fi; " +
+            "xattr -dr com.apple.quarantine \(q(app.path)) 2>/dev/null; open \(q(app.path)); rm -rf \(q(tmp.path))"
+        let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/sh"); p.arguments = ["-c", sh]
+        try p.run()
     }
 }
