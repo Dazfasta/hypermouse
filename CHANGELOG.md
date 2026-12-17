@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.5
+
+- Linux: a pressed mouse button now lights up at once and fades out softly
+
 ## 1.1.4 (Windows and macOS)
 
 - **Updates from the app on Windows and macOS too** – when a new version is out, a bar at the top
