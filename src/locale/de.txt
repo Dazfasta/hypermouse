@@ -316,3 +316,8 @@ Startwert für neue Belegungen
 Der Hintergrunddienst, der deine Maustasten funktionieren lässt
 Klicke, um festzulegen, was diese Taste tut
 Hake die Programme an, für die dieses Profil gilt
+Hilf mit, Hypermouse besser zu machen
+Feedback senden
+Sag uns, was fehlt oder nicht funktioniert hat
+Spenden
+Hypermouse ist kostenlos – eine kleine Spende hält es am Laufen

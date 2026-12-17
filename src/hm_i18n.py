@@ -235,6 +235,11 @@ SV = {
     'The background part that makes your mouse buttons work': 'Delen i bakgrunden som får musknapparna att fungera',
     'Click to choose what this button does': 'Klicka för att välja vad knappen gör',
     'Tick the programs this profile is for': 'Bocka i programmen som profilen gäller',
+    'Help make Hypermouse better': 'Hjälp till att göra Hypermouse bättre',
+    'Send feedback': 'Lämna feedback',
+    "Tell us what's missing or what didn't work": 'Berätta vad som saknas eller inte fungerade',
+    'Donate': 'Donera',
+    'Hypermouse is free – a small gift keeps it going': 'Hypermouse är gratis – en liten gåva håller den igång',
 }
 KEYS = list(SV)  # the English texts, in the order used by the files in locale/
 LOCALE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "locale")

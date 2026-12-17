@@ -34,6 +34,8 @@ HIDE = {APP_ID, "com.rastersoft.ding", "gnome-shell", ""}   # never suggested as
 KB_SCHEMA = "org.gnome.settings-daemon.plugins.media-keys"
 STOP_PATH = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/hypermouse-toggle/"
 STOP_KEY = "<Control><Alt>End"
+FEEDBACK_URL = "https://github.com/Dazfasta/hypermouse/issues/new"
+DONATE_URL = ""          # GitHub Sponsors / Ko-fi – the Donate button appears when this is set
 
 
 def _app_names():
@@ -769,6 +771,7 @@ class Win(Adw.ApplicationWindow):
         self.batt = Gtk.Box(spacing=14, visible=False)
         self.update_battery()
         GLib.timeout_add_seconds(3, self.update_battery)
+        self.connect("notify::is-active", lambda w, _p: w.is_active() and self.update_battery())
         for name, fn in (("export-one", lambda *_: self.export(False)), ("export-all", lambda *_: self.export(True)),
                          ("import", lambda *_: self.do_import())):
             a = Gio.SimpleAction.new(name, None)
@@ -1020,6 +1023,20 @@ class Win(Adw.ApplicationWindow):
         adv.connect("notify::active", self.on_advanced)
         advg.add(adv)
         page_set.add(advg)
+
+        # feedback / donera
+        about = Adw.PreferencesGroup(title=_("Help make Hypermouse better"))
+        links = [("mail-send-symbolic", _("Send feedback"), _("Tell us what's missing or what didn't work"), FEEDBACK_URL)]
+        if DONATE_URL:
+            links.append(("emote-love-symbolic", _("Donate"), _("Hypermouse is free – a small gift keeps it going"),
+                          DONATE_URL))
+        for icon, title, sub, url in links:
+            row = Adw.ActionRow(title=title, subtitle=sub, activatable=True, tooltip_text=sub)
+            row.add_prefix(Gtk.Image(icon_name=icon))
+            row.add_suffix(Gtk.Image(icon_name="insert-link-symbolic"))
+            row.connect("activated", lambda _r, u=url: Gtk.UriLauncher(uri=u).launch(self, None, None, None))
+            about.add(row)
+        page_set.add(about)
         if self.dpi_devs:
             ngrp = Adw.PreferencesGroup(title=_("Normal mouse speed"))
             nr = Adw.SpinRow.new_with_range(0, max(d[3] for d in self.dpi_devs), 50)
@@ -1168,8 +1185,16 @@ class Win(Adw.ApplicationWindow):
         self.persist(_("Profile on") if row.get_active() else _("Profile off"))
 
     def update_battery(self):
+        # only while the window is in front – costs nothing when you're gaming
+        if self.get_mapped() and not self.is_active() and self.batt.get_visible():
+            return True
+        if getattr(self, "_batt_busy", False):
+            return True
+        self._batt_busy = True
+
         def work():
             b = batteries()
+            self._batt_busy = False
             GLib.idle_add(self.show_battery, b)
         threading.Thread(target=work, daemon=True).start()
         return True

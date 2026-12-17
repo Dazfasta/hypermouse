@@ -179,8 +179,18 @@ def apply_rgb(p, on):
     rgb_state["cur"] = want
 
 
+svc = {"on": False, "at": -99.0}
+
+
+def service_on():
+    """Is the mouse service running? Asked at most every 2 seconds."""
+    if time.monotonic() - svc["at"] > 2:
+        svc["on"], svc["at"] = hm.service_active(), time.monotonic()
+    return svc["on"]
+
+
 def tick():
-    on = hm.service_active()
+    on = service_on()
     p = hm.profile_for(hm.active_window(), store().get("profiles") or [])
     cur = p["name"] if p else None
     if cur != st["last"]:

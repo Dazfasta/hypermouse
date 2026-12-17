@@ -316,3 +316,8 @@ Valor inicial para nuevas asignaciones
 La parte en segundo plano que hace funcionar los botones
 Haz clic para elegir qué hace este botón
 Marca los programas para este perfil
+Ayuda a mejorar Hypermouse
+Enviar comentarios
+Cuéntanos qué falta o qué no funcionó
+Donar
+Hypermouse es gratis – un pequeño aporte lo mantiene vivo

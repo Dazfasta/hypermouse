@@ -375,7 +375,20 @@ def _run(args, timeout=3):
         return ""
 
 
+_bus = {"conn": None}
+
+
 def _gnome(method):
+    # in-process D-Bus call (no new process every half second); gdbus as a fallback
+    try:
+        from gi.repository import Gio, GLib
+        if _bus["conn"] is None:
+            _bus["conn"] = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        r = _bus["conn"].call_sync("org.gnome.Shell", "/com/k0kubun/Xremap", "com.k0kubun.Xremap", method,
+                                   None, GLib.VariantType("(s)"), Gio.DBusCallFlags.NONE, 1000, None)
+        return r.unpack()[0] or None
+    except Exception:
+        pass
     out = _run(["gdbus", "call", "--session", "--dest", "org.gnome.Shell", "--object-path",
                 "/com/k0kubun/Xremap", "--method", f"com.k0kubun.Xremap.{method}"]).strip()
     if not out:
@@ -700,16 +713,22 @@ def restore_rgb(dev, state):
 
 
 # ---------------- battery (openrazer, kernel power_supply) ----------------
+_bat = {"devs": None, "at": 0.0}
+
+
 def batteries():
-    """-> [(name, percent, plugged_in)] for wireless mice that report their battery."""
+    """-> [(name, percent, plugged_in)] for wireless mice that report their battery.
+    The device list is cached for a minute, so a check is one quick read per mouse."""
     out = []
     try:
-        from openrazer.client import DeviceManager
-        for d in DeviceManager().devices:
-            if d.type == "mouse" and d.has("battery"):
-                out.append((d.name, int(d.battery_level), bool(d.is_charging)))
+        if _bat["devs"] is None or time.monotonic() - _bat["at"] > 60:
+            from openrazer.client import DeviceManager
+            _bat["devs"] = [d for d in DeviceManager().devices if d.type == "mouse" and d.has("battery")]
+            _bat["at"] = time.monotonic()
+        for d in _bat["devs"]:
+            out.append((d.name, int(d.battery_level), bool(d.is_charging)))
     except Exception:
-        pass
+        _bat["devs"] = None
     base = "/sys/class/power_supply"
     for n in sorted(os.listdir(base)) if os.path.isdir(base) else []:
         def rd(f):

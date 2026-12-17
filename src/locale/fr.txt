@@ -316,3 +316,8 @@ Valeur de départ pour les nouvelles affectations
 La partie en arrière-plan qui fait marcher les boutons
 Clique pour choisir ce que fait ce bouton
 Coche les programmes concernés par ce profil
+Aide à améliorer Hypermouse
+Envoyer un avis
+Dis-nous ce qui manque ou n'a pas marché
+Faire un don
+Hypermouse est gratuit – un petit don le fait vivre
