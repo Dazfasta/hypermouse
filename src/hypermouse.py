@@ -848,6 +848,10 @@ class Win(Adw.ApplicationWindow):
         problem = input_problem()
         if problem:
             tv.add_top_bar(Adw.Banner(title=problem, revealed=True))
+        self.upd_banner = Adw.Banner(revealed=False)
+        self.upd_banner.connect("button-clicked", self.on_update)
+        tv.add_top_bar(self.upd_banner)
+        threading.Thread(target=lambda: GLib.idle_add(self.show_update, hm.newer_version()), daemon=True).start()
 
         self.hs_row = Adw.ActionRow(title=_("Hypershift button"),
                                     subtitle=_("Hold it to give every other button a second binding"))
@@ -1128,6 +1132,87 @@ class Win(Adw.ApplicationWindow):
         if self.layer == "binds_shift" and self.prof.get("shift_btn"):
             return self.prof.setdefault("binds_shift", {})
         return self.prof["binds"]
+
+    # ---------- updates ----------
+    def show_update(self, ver):
+        if ver:
+            self.new_ver = ver
+            if hm.self_installed():
+                self.upd_banner.set_title(_("Hypermouse {} is available").format(ver))
+                self.upd_banner.set_button_label(_("Update"))
+                self.upd_banner.set_tooltip_text(_("Downloads and installs the new version. Your profiles are kept."))
+            else:
+                self.upd_banner.set_title(_("Hypermouse {} is available – update it with your package manager").format(ver))
+            self.upd_banner.set_revealed(True)
+        return False
+
+    def on_update(self, *_a):
+        self.upd_banner.set_revealed(False)
+        d = Adw.AlertDialog(heading=_("Updating Hypermouse…"))
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        lbl = Gtk.Label(label=_("Downloading…"), css_classes=["dim-label"])
+        bar = Gtk.ProgressBar()
+        box.append(lbl)
+        box.append(bar)
+        d.set_extra_child(box)
+        d.set_can_close(False)
+        d.present(self)
+        pulse = {"on": False}
+
+        def tick():
+            if pulse["on"]:
+                bar.pulse()
+            return pulse["on"]
+
+        def fail():
+            pulse["on"] = False
+            d.set_heading(_("Update failed"))
+            lbl.set_label(_("Nothing was changed. Try again later or use the one-line installer."))
+            bar.set_visible(False)
+            d.add_response("close", _("Close"))
+            d.set_can_close(True)
+            return False
+
+        def work():
+            import tarfile, tempfile, urllib.request
+            tmp = tempfile.mkdtemp(prefix="hypermouse-update-")
+            try:
+                url = f"https://github.com/{hm.REPO}/archive/refs/tags/v{self.new_ver}.tar.gz"
+                req = urllib.request.Request(url, headers={"User-Agent": "Hypermouse"})
+                tgz = os.path.join(tmp, "src.tar.gz")
+                with urllib.request.urlopen(req, timeout=30) as r, open(tgz, "wb") as f:
+                    total, got = int(r.headers.get("Content-Length") or 0), 0
+                    while chunk := r.read(65536):
+                        f.write(chunk)
+                        got += len(chunk)
+                        GLib.idle_add(bar.set_fraction, got / total) if total else GLib.idle_add(bar.pulse)
+                with tarfile.open(tgz) as t:
+                    try:
+                        t.extractall(tmp, filter="data")
+                    except TypeError:  # Python without extraction filters
+                        t.extractall(tmp)
+                src = next(os.path.join(tmp, n) for n in os.listdir(tmp) if os.path.isdir(os.path.join(tmp, n)))
+                GLib.idle_add(lbl.set_label, _("Installing… (type your password)"))
+                pulse["on"] = True
+                GLib.idle_add(lambda: GLib.timeout_add(120, tick) and False)
+                rc = subprocess.run(["pkexec", "make", "-C", src, "PREFIX=/usr/local", "UDEVDIR=/etc/udev/rules.d",
+                                     "UNITDIR=/etc/systemd/user", "install"],
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+                if rc != 0:
+                    GLib.idle_add(fail)
+                    return
+                systemctl("daemon-reload")
+                if service_active():
+                    systemctl("restart", SERVICE)
+                systemctl("restart", TRAY_SERVICE)
+                # start the new version and close this one
+                subprocess.Popen(["sh", "-c", f"sleep 1; exec gtk-launch {APP_ID}"], start_new_session=True)
+                GLib.idle_add(lambda: self.get_application().quit() and False)
+            except Exception:
+                GLib.idle_add(fail)
+            finally:
+                shutil.rmtree(tmp, ignore_errors=True)
+        threading.Thread(target=work, daemon=True).start()
 
     def persist(self, msg=_("Saved")):
         try:

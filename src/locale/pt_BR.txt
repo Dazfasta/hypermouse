@@ -323,3 +323,13 @@ Doar
 O Hypermouse é grátis – uma pequena doação o mantém vivo
 Sair
 Abrir
+Hypermouse {} está disponível
+Atualizar
+Baixa e instala a nova versão. Seus perfis são mantidos.
+Hypermouse {} está disponível – atualize pelo seu gerenciador de pacotes
+Atualizando o Hypermouse…
+Baixando…
+Instalando… (digite sua senha)
+A atualização falhou
+Fechar
+Nada foi alterado. Tente mais tarde ou use o instalador de uma linha.

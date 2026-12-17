@@ -2,6 +2,9 @@
 
 ## 1.1.2 (Linux)
 
+- **Updates from the app** – when a new version is out, a bar at the top says so; one click downloads
+  and installs it (with a progress bar) and Hypermouse restarts. Checked at most once a day.
+  Installed with a package manager (AUR …)? Then the bar just tells you, and the package manager updates it.
 - Profiles find the right program even when it names its windows differently – LibreOffice
   (Writer, Calc, the start window and dialogs all count as LibreOffice) and programs whose
   window name differs from their menu entry

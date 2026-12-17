@@ -332,6 +332,50 @@ def app_classes(apps):
     return out
 
 
+REPO = "Dazfasta/hypermouse"
+UPDATE_CACHE = os.path.expanduser("~/.cache/hypermouse/update.json")
+
+
+def _ver(v):
+    try:
+        return tuple(int(x) for x in v.strip().lstrip("v").split(".")[:3])
+    except ValueError:
+        return (0,)
+
+
+def newer_version():
+    """-> the newest version on GitHub if it is newer than this one, else None.
+    Asks GitHub at most once a day (cached), so it costs nothing on a slow computer."""
+    try:
+        with open(UPDATE_CACHE) as f:
+            c = json.load(f)
+    except (OSError, ValueError):
+        c = {}
+    if time.time() - c.get("at", 0) > 86400:
+        try:
+            import urllib.request
+            req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/releases/latest",
+                                         headers={"User-Agent": "Hypermouse", "Accept": "application/vnd.github+json"})
+            with urllib.request.urlopen(req, timeout=6) as r:
+                c = {"at": time.time(), "latest": json.load(r).get("tag_name", "").lstrip("v")}
+        except Exception:
+            c = {"at": time.time() - 86400 + 3600, "latest": c.get("latest")}  # offline: try again in an hour
+        try:
+            os.makedirs(os.path.dirname(UPDATE_CACHE), exist_ok=True)
+            with open(UPDATE_CACHE, "w") as f:
+                json.dump(c, f)
+        except OSError:
+            pass
+    latest = c.get("latest") or ""
+    return latest if latest and _ver(latest) > _ver(VERSION) else None
+
+
+def self_installed():
+    """True when Hypermouse came from its own installer (/usr/local) and can update itself.
+    Package-manager installs (AUR, …) are updated by the package manager instead."""
+    return os.path.abspath(__file__).startswith("/usr/local/")
+
+
 def save(profiles):
     """Saves the app's data and writes the xremap config. -> True if xremap must be restarted."""
     import yaml

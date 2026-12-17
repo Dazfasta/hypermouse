@@ -242,6 +242,16 @@ SV = {
     'Hypermouse is free – a small gift keeps it going': 'Hypermouse är gratis – en liten gåva håller den igång',
     'Quit': 'Avsluta',
     'Open': 'Öppna',
+    'Hypermouse {} is available': 'Hypermouse {} finns',
+    'Update': 'Uppdatera',
+    'Downloads and installs the new version. Your profiles are kept.': 'Laddar ner och installerar den nya versionen. Dina profiler finns kvar.',
+    'Hypermouse {} is available – update it with your package manager': 'Hypermouse {} finns – uppdatera via din pakethanterare',
+    'Updating Hypermouse…': 'Uppdaterar Hypermouse…',
+    'Downloading…': 'Laddar ner…',
+    'Installing… (type your password)': 'Installerar… (skriv ditt lösenord)',
+    'Update failed': 'Uppdateringen misslyckades',
+    'Close': 'Stäng',
+    'Nothing was changed. Try again later or use the one-line installer.': 'Inget ändrades. Försök igen senare eller använd installationsraden.',
 }
 KEYS = list(SV)  # the English texts, in the order used by the files in locale/
 LOCALE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "locale")

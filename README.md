@@ -113,6 +113,8 @@ The installer uses your package manager (apt, dnf, zypper or pacman) for the dep
 installs [xremap](https://github.com/xremap/xremap) if you don't have it (the *full* build that works on every desktop),
 and on GNOME also the xremap Shell extension. Move your mouse – Hypermouse is switched on automatically.
 
+**Updates:** Hypermouse tells you when a new version is out – press **Update** in the bar at the top of the window.
+
 Uninstall: `curl -fsSL https://raw.githubusercontent.com/Dazfasta/hypermouse/main/install.sh | bash -s -- --uninstall`
 
 ### Linux – from source

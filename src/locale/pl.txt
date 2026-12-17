@@ -323,3 +323,13 @@ Wesprzyj
 Hypermouse jest darmowy – mały datek pomaga go rozwijać
 Zakończ
 Otwórz
+Dostępny jest Hypermouse {}
+Aktualizuj
+Pobiera i instaluje nową wersję. Twoje profile zostaną zachowane.
+Dostępny jest Hypermouse {} – zaktualizuj go menedżerem pakietów
+Aktualizowanie Hypermouse…
+Pobieranie…
+Instalowanie… (wpisz hasło)
+Aktualizacja nie powiodła się
+Zamknij
+Nic nie zostało zmienione. Spróbuj później lub użyj instalatora w jednej linii.

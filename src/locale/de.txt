@@ -323,3 +323,13 @@ Spenden
 Hypermouse ist kostenlos – eine kleine Spende hält es am Laufen
 Beenden
 Öffnen
+Hypermouse {} ist verfügbar
+Aktualisieren
+Lädt die neue Version herunter und installiert sie. Deine Profile bleiben erhalten.
+Hypermouse {} ist verfügbar – aktualisiere es mit deiner Paketverwaltung
+Hypermouse wird aktualisiert…
+Wird heruntergeladen…
+Wird installiert… (Passwort eingeben)
+Aktualisierung fehlgeschlagen
+Schließen
+Es wurde nichts geändert. Versuch es später noch einmal oder nutze den Einzeiler-Installer.
