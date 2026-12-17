@@ -28,7 +28,7 @@ enum TestMode {
             "BTN_EXTRA": ["type": "macro", "steps": ["KEY_1", "KEY_2", "KEY_3"], "delay": 50], "XUpScroll": ["type": "action", "id": "copy"]]]]
         Model.settings["seen_buttons"] = ["BTN_SIDE", "BTN_EXTRA", "KEY_F9"]
         st.rev += 1
-        let tabs = ["buttons", "programs", "settings"]
+        let tabs = ["buttons", "buttons-flash", "programs", "settings"]
         var i = 0
         func next() {
             guard let w = AppDelegate.shared.window, let v = w.contentView else { return }
@@ -38,7 +38,8 @@ enum TestMode {
                 try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(dir)/\(tabs[i - 1]).png"))
             }
             if i == tabs.count { NSApp.terminate(nil); return }
-            st.tab = tabs[i]; i += 1
+            if tabs[i] == "buttons-flash" { st.flash = "BTN_SIDE" } else { st.flash = nil; st.tab = tabs[i] }
+            i += 1
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2, execute: next)
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: next)

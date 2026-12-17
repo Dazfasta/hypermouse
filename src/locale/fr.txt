@@ -338,3 +338,12 @@ Version {}
 Rechercher des mises à jour
 Vérification…
 Demande tout de suite à GitHub s’il existe un Hypermouse plus récent
+Certains boutons de ta souris sont bloqués (pavé latéral).
+Autoriser
+Permet à Hypermouse de lire le pavé latéral des souris MMO (t'ajoute au groupe input). Demande ton mot de passe.
+C'est fait – déconnecte-toi puis reconnecte-toi pour utiliser le pavé latéral.
+Hypermouse ne voit pas quel programme est au premier plan – GNOME a besoin de la petite extension xremap.
+Installer
+Installe l'extension GNOME xremap depuis extensions.gnome.org.
+C'est fait – déconnecte-toi puis reconnecte-toi pour que GNOME charge l'extension.
+Ça n'a pas marché. Réessaie plus tard.

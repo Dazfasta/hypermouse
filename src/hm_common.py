@@ -3,7 +3,7 @@ import json, os, shutil, subprocess, sys, time
 from hm_i18n import _, set_language
 
 APP_ID = "io.github.dazfasta.Hypermouse"
-VERSION = "1.1.5"
+VERSION = "1.1.6"
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "hypermouse")
 RUN = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
@@ -18,6 +18,13 @@ TURBO = os.path.join(HERE, "hm-turbo.py")
 SERVICE = "hypermouse.service"
 TRAY_SERVICE = "hypermouse-tray.service"
 OUTPUT_NAME = "xremap"   # name of xremap's virtual output device
+GNOME_EXT = "xremap@k0kubun.com"
+
+
+def xremap_bin():
+    """xremap from your system, else the copy that comes with the .deb/.rpm package."""
+    own = os.path.join(HERE, "xremap")
+    return shutil.which("xremap") or (own if os.access(own, os.X_OK) else None)
 
 SOURCES = ["KEY_1", "KEY_2", "KEY_3", "KEY_4", "KEY_5", "KEY_6",
            "KEY_7", "KEY_8", "KEY_9", "KEY_0", "KEY_MINUS", "KEY_EQUAL"]
@@ -391,6 +398,54 @@ def self_installed():
     return os.path.abspath(__file__).startswith("/usr/local/")
 
 
+_pkg = {}
+
+
+def package_kind():
+    """'deb' or 'rpm' when installed from the package on the release page, else None (AUR, installer …)."""
+    if "k" not in _pkg:
+        k = None
+        if HERE == "/usr/share/hypermouse":
+            if shutil.which("dpkg") and _run(["dpkg", "-S", __file__]).startswith("hypermouse:"):
+                k = "deb"
+            elif shutil.which("rpm") and _run(["rpm", "-qf", "--qf", "%{NAME}", __file__]) == "hypermouse":
+                k = "rpm"
+        _pkg["k"] = k
+    return _pkg["k"]
+
+
+def can_update():
+    """True when the Update button can install the new version itself."""
+    return self_installed() or package_kind() is not None
+
+
+def gnome_ext_missing():
+    """GNOME needs the small xremap Shell extension to tell which program is in front."""
+    if desktop() != "gnome":
+        return False
+    dirs = [os.path.expanduser("~/.local/share/gnome-shell/extensions"), "/usr/share/gnome-shell/extensions"]
+    return not any(os.path.isdir(os.path.join(d, GNOME_EXT)) for d in dirs)
+
+
+def install_gnome_ext():
+    """Downloads the xremap extension for this GNOME version from extensions.gnome.org. -> True if done."""
+    import tempfile, urllib.request
+    ver = (_run(["gnome-shell", "--version"]).split() or ["", "", "0"])[-1].split(".")[0]
+    info = f"https://extensions.gnome.org/extension-info/?uuid={GNOME_EXT}&shell_version={ver}"
+    req = urllib.request.Request(info, headers={"User-Agent": "Hypermouse"})
+    with urllib.request.urlopen(req, timeout=15) as r:
+        url = "https://extensions.gnome.org" + json.load(r)["download_url"]
+    with tempfile.TemporaryDirectory() as tmp:
+        z = os.path.join(tmp, "ext.zip")
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Hypermouse"}), timeout=30) as r, \
+                open(z, "wb") as f:
+            f.write(r.read())
+        if subprocess.run(["gnome-extensions", "install", "--force", z], capture_output=True).returncode != 0:
+            return False
+    subprocess.run(["gnome-extensions", "enable", GNOME_EXT], capture_output=True)
+    return True
+
+
 def save(profiles):
     """Saves the app's data and writes the xremap config. -> True if xremap must be restarted."""
     import yaml
@@ -526,7 +581,7 @@ def _kde_journal_classes():
 
 def _list_windows_xremap():
     """`xremap --list-windows` (X11, Hyprland, wlroots, niri …) -> classes."""
-    out = _run(["xremap", "--list-windows"], timeout=5)
+    out = _run([xremap_bin() or "xremap", "--list-windows"], timeout=5)
     classes = []
     for line in out.splitlines():
         for key in ("class:", "app_id:", "wm_class:"):

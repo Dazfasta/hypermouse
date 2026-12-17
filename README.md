@@ -17,7 +17,7 @@ Works with any mouse, from a 5-button office mouse to a 12-button MMO mouse.
 ![Wayland](https://img.shields.io/badge/Wayland-%26%20X11-success)
 [![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Dazfasta)
 
-<img src="docs/screenshots/1-buttons.png" width="780" alt="Hypermouse – buttons">
+<img src="docs/demo.gif" width="780" alt="Hypermouse – press a mouse button and its row lights up">
 
 </div>
 
@@ -95,9 +95,21 @@ Interception driver – Hypermouse offers to install it under **Settings → Mic
 
 It lives in the menu bar. Build it yourself with `mac/build.sh` (needs only `xcode-select --install`).
 
-### Linux – any distribution
+### Linux
 
-There is no file to download on Linux – one line installs everything:
+**Ubuntu, Linux Mint, Pop!_OS, Debian 13, Fedora, openSUSE** – download, double-click, install:
+
+| Your Linux | Download |
+|---|---|
+| Ubuntu 24.04+, Linux Mint 22+, Pop!_OS, Debian 13+ | [**hypermouse_amd64.deb**](https://github.com/Dazfasta/hypermouse/releases/latest) |
+| Fedora 40+, openSUSE Tumbleweed | [**hypermouse.x86_64.rpm**](https://github.com/Dazfasta/hypermouse/releases/latest) |
+
+Open the file you downloaded – it opens in your software center – and press **Install**.
+Then open **Hypermouse** from your app menu. Everything it needs comes with it (also [xremap](https://github.com/xremap/xremap)).
+If something is missing – like the GNOME extension or access to an MMO side keypad – a bar at the top of the window
+says so, with a button that fixes it.
+
+**Arch, Manjaro, EndeavourOS, CachyOS and every other distribution** – one line installs everything:
 
 1. Open the **Terminal** (press **Ctrl + Alt + T**, or search for "Terminal" in your app menu).
 2. Copy this line, paste it into the terminal (**Ctrl + Shift + V**) and press **Enter**:
@@ -111,11 +123,13 @@ There is no file to download on Linux – one line installs everything:
 
 The installer uses your package manager (apt, dnf, zypper or pacman) for the dependencies,
 installs [xremap](https://github.com/xremap/xremap) if you don't have it (the *full* build that works on every desktop),
-and on GNOME also the xremap Shell extension. Move your mouse – Hypermouse is switched on automatically.
+and on GNOME also the xremap Shell extension.
 
 **Updates:** Hypermouse tells you when a new version is out – press **Update** in the bar at the top of the window.
+It works the same whether you installed the package or used the one-line installer.
 
-Uninstall: `curl -fsSL https://raw.githubusercontent.com/Dazfasta/hypermouse/main/install.sh | bash -s -- --uninstall`
+Uninstall: remove **Hypermouse** in your software center, or – after the one-line installer –
+`curl -fsSL https://raw.githubusercontent.com/Dazfasta/hypermouse/main/install.sh | bash -s -- --uninstall`
 
 ### Linux – from source
 

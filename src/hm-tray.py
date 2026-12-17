@@ -237,7 +237,7 @@ def tick():
             # left a profile: nothing may keep running
             subprocess.run([sys.executable, "-I", hm.TURBO, "release-all"], stderr=subprocess.DEVNULL)
             if os.path.exists(hm.SOCKET):
-                subprocess.run(["xremap", "--socket", hm.SOCKET, "set-mode", "default"],
+                subprocess.run([hm.xremap_bin() or "xremap", "--socket", hm.SOCKET, "set-mode", "default"],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if cur and on and not p.get("everywhere") and settings().get("notify", True):
             if cur != st["notified"] or time.monotonic() - st["left_at"] > 120:

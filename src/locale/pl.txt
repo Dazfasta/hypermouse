@@ -338,3 +338,12 @@ Aktualna
 Sprawdź aktualizacje
 Sprawdzanie…
 Pyta GitHub teraz, czy jest nowszy Hypermouse
+Niektóre przyciski myszy są zablokowane (boczna klawiatura).
+Zezwól
+Pozwala Hypermouse czytać boczną klawiaturę myszy MMO (dodaje cię do grupy input). Prosi o hasło.
+Gotowe – wyloguj się i zaloguj ponownie, aby używać bocznej klawiatury.
+Hypermouse nie widzi, który program jest na wierzchu – GNOME potrzebuje małego rozszerzenia xremap.
+Zainstaluj
+Instaluje rozszerzenie xremap dla GNOME z extensions.gnome.org.
+Gotowe – wyloguj się i zaloguj ponownie, aby GNOME wczytał rozszerzenie.
+Nie udało się. Spróbuj później.

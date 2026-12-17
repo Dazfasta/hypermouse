@@ -12,7 +12,9 @@ import os, signal, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import evdev
 import evdev.ecodes as ec
-from hm_common import RUN, MICE, SOCKET, read_lines
+from hm_common import RUN, MICE, SOCKET, read_lines, xremap_bin
+
+XREMAP = xremap_bin() or "xremap"
 
 PIDS = os.path.join(RUN, "hypermouse-turbo")
 MAX_S = 300
@@ -45,7 +47,7 @@ def stop(tid):
 
 
 def send(combo, cmd="key"):
-    subprocess.run(["xremap", "--socket", SOCKET, cmd, combo], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run([XREMAP, "--socket", SOCKET, cmd, combo], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def heldfile(tid):

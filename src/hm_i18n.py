@@ -257,6 +257,15 @@ SV = {
     'Check for updates': 'Sök efter uppdateringar',
     'Checking…': 'Kollar…',
     'Asks GitHub right now if there is a newer Hypermouse': 'Frågar GitHub direkt om det finns en nyare Hypermouse',
+    'Some buttons of your mouse are blocked (side keypad).': 'Vissa knappar på din mus är blockerade (sidoknappsatsen).',
+    'Allow': 'Tillåt',
+    'Lets Hypermouse read the side keypad of MMO mice (adds you to the input group). Asks for your password.': 'Låter Hypermouse läsa sidoknapparna på MMO-möss (lägger till dig i gruppen input). Frågar efter ditt lösenord.',
+    'Done – log out and in again to use the side keypad.': 'Klart – logga ut och in igen för att använda sidoknapparna.',
+    "Hypermouse can't see which program is in front – GNOME needs the small xremap extension.": 'Hypermouse ser inte vilket program som är framme – GNOME behöver det lilla xremap-tillägget.',
+    'Install': 'Installera',
+    'Installs the xremap GNOME extension from extensions.gnome.org.': 'Installerar xremap-tillägget för GNOME från extensions.gnome.org.',
+    'Done – log out and in again so GNOME loads the extension.': 'Klart – logga ut och in igen så att GNOME laddar tillägget.',
+    "That didn't work. Try again later.": 'Det gick inte. Försök igen senare.',
 }
 KEYS = list(SV)  # the English texts, in the order used by the files in locale/
 LOCALE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "locale")

@@ -77,7 +77,7 @@ final class AppState: ObservableObject {
             }
         }
         flash = src; flashTimer?.invalidate()
-        flashTimer = Timer.scheduledTimer(withTimeInterval: 0.6, repeats: false) { _ in self.flash = nil }
+        flashTimer = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: false) { _ in self.flash = nil }
     }
 }
 
@@ -321,8 +321,11 @@ struct BindRow: View {
                 }
             }
         }
-        .listRowBackground(st.flash == src ? Color.accentColor.opacity(0.35) : nil)
-        .animation(.easeOut(duration: 0.25), value: st.flash)
+        // lights up at once, then fades back slowly (same feel as on Linux); drawn behind the row's content
+        // so the grouped form keeps its own row background and rounded corners
+        .background(Color.accentColor.opacity(st.flash == src ? 0.4 : 0)
+            .padding(EdgeInsets(top: -7, leading: -10, bottom: -7, trailing: -10)))
+        .animation(st.flash == src ? .easeIn(duration: 0.06) : .easeOut(duration: 0.65), value: st.flash)
         .sheet(isPresented: $s.editing) {
             BindSheet(title: title, value: v, allowHold: !src.hasPrefix("X") && layer == "binds") { nv in
                 st.update { var b = $0[layer] as? Dict ?? [:]; b[src] = nv; $0[layer] = b }

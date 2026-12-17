@@ -7,3 +7,4 @@ src/hypermouse-*/
 mac/build/
 windows/*.exe
 *.zip
+dist/

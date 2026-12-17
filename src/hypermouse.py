@@ -153,11 +153,11 @@ def stop_key_label():
 
 
 def input_problem():
-    """-> text describing what is missing, or None."""
-    if not shutil.which("xremap"):
-        return _("xremap is not installed. Install the xremap package for your desktop (see README).")
+    """-> (text, fix) for what is missing, or None. fix is None, "input" or "gnome-ext"."""
+    if not hm.xremap_bin():
+        return _("xremap is not installed. Install the xremap package for your desktop (see README)."), None
     if not evdev.list_devices():
-        return _("No access to your mouse. Log out and in again after installing (or run: sudo usermod -aG input $USER).")
+        return _("No access to your mouse. Log out and in again after installing (or run: sudo usermod -aG input $USER)."), None
     chosen = read_lines(MICE)
     locked = []
     for ev in os.listdir("/sys/class/input"):
@@ -169,10 +169,11 @@ def input_problem():
             except OSError:
                 pass
     if locked:
-        return (_("Some buttons of your mouse are blocked (side keypad). Run: sudo usermod -aG input $USER ") +
-                _("– then log out and in again."))
+        return _("Some buttons of your mouse are blocked (side keypad)."), "input"
     if not os.access("/dev/uinput", os.W_OK):
-        return _("No access to /dev/uinput. Log out and in again after installing (the Hypermouse udev rule gives access).")
+        return _("No access to /dev/uinput. Log out and in again after installing (the Hypermouse udev rule gives access)."), None
+    if hm.gnome_ext_missing():
+        return _("Hypermouse can't see which program is in front – GNOME needs the small xremap extension."), "gnome-ext"
     return None
 
 
@@ -849,7 +850,18 @@ class Win(Adw.ApplicationWindow):
         tv.add_top_bar(pbar)
         problem = input_problem()
         if problem:
-            tv.add_top_bar(Adw.Banner(title=problem, revealed=True))
+            text, fix = problem
+            pb = Adw.Banner(title=text, revealed=True)
+            if fix == "input":
+                pb.set_button_label(_("Allow"))
+                pb.set_tooltip_text(_("Lets Hypermouse read the side keypad of MMO mice (adds you to the input group). "
+                                      "Asks for your password."))
+            elif fix == "gnome-ext":
+                pb.set_button_label(_("Install"))
+                pb.set_tooltip_text(_("Installs the xremap GNOME extension from extensions.gnome.org."))
+            if fix:
+                pb.connect("button-clicked", self.on_fix_problem, fix)
+            tv.add_top_bar(pb)
         self.upd_banner = Adw.Banner(revealed=False)
         self.upd_banner.connect("button-clicked", self.on_update)
         tv.add_top_bar(self.upd_banner)
@@ -1142,6 +1154,23 @@ class Win(Adw.ApplicationWindow):
             return self.prof.setdefault("binds_shift", {})
         return self.prof["binds"]
 
+    def on_fix_problem(self, banner, fix):
+        banner.set_button_label(None)
+
+        def work():
+            try:
+                if fix == "input":
+                    import getpass
+                    ok = subprocess.run(["pkexec", "usermod", "-aG", "input", getpass.getuser()]).returncode == 0
+                    msg = _("Done – log out and in again to use the side keypad.")
+                else:
+                    ok = hm.install_gnome_ext()
+                    msg = _("Done – log out and in again so GNOME loads the extension.")
+            except Exception:
+                ok = False
+            GLib.idle_add(banner.set_title, msg if ok else _("That didn't work. Try again later."))
+        threading.Thread(target=work, daemon=True).start()
+
     # ---------- updates ----------
     def on_check_update(self, *_a):
         self.ver_btn.set_sensitive(False)
@@ -1159,7 +1188,7 @@ class Win(Adw.ApplicationWindow):
             self.ver_row.set_subtitle(_("Hypermouse {} is available").format(ver))
         if ver:
             self.new_ver = ver
-            if hm.self_installed():
+            if hm.can_update():
                 self.upd_banner.set_title(_("Hypermouse {} is available").format(ver))
                 self.upd_banner.set_button_label(_("Update"))
                 self.upd_banner.set_tooltip_text(_("Downloads and installs the new version. Your profiles are kept."))
@@ -1198,28 +1227,43 @@ class Win(Adw.ApplicationWindow):
         def work():
             import tarfile, tempfile, urllib.request
             tmp = tempfile.mkdtemp(prefix="hypermouse-update-")
+            kind = hm.package_kind()
             try:
-                url = f"https://github.com/{hm.REPO}/archive/refs/tags/v{self.new_ver}.tar.gz"
+                if kind == "deb":
+                    url = f"https://github.com/{hm.REPO}/releases/download/v{self.new_ver}/hypermouse_{self.new_ver}_amd64.deb"
+                elif kind == "rpm":
+                    url = f"https://github.com/{hm.REPO}/releases/download/v{self.new_ver}/hypermouse-{self.new_ver}-1.x86_64.rpm"
+                else:
+                    url = f"https://github.com/{hm.REPO}/archive/refs/tags/v{self.new_ver}.tar.gz"
                 req = urllib.request.Request(url, headers={"User-Agent": "Hypermouse"})
-                tgz = os.path.join(tmp, "src.tar.gz")
+                tgz = os.path.join(tmp, os.path.basename(url) if kind else "src.tar.gz")
                 with urllib.request.urlopen(req, timeout=30) as r, open(tgz, "wb") as f:
                     total, got = int(r.headers.get("Content-Length") or 0), 0
                     while chunk := r.read(65536):
                         f.write(chunk)
                         got += len(chunk)
                         GLib.idle_add(bar.set_fraction, got / total) if total else GLib.idle_add(bar.pulse)
-                with tarfile.open(tgz) as t:
-                    try:
-                        t.extractall(tmp, filter="data")
-                    except TypeError:  # Python without extraction filters
-                        t.extractall(tmp)
-                src = next(os.path.join(tmp, n) for n in os.listdir(tmp) if os.path.isdir(os.path.join(tmp, n)))
+                if kind:
+                    os.chmod(tmp, 0o755)  # apt reads the file as its own sandbox user
+                    if kind == "deb":
+                        cmd = ["pkexec", "apt-get", "install", "-y", tgz]
+                    elif shutil.which("zypper"):
+                        cmd = ["pkexec", "zypper", "--non-interactive", "install", "--allow-unsigned-rpm", tgz]
+                    else:
+                        cmd = ["pkexec", "dnf", "install", "-y", tgz]
+                else:
+                    with tarfile.open(tgz) as t:
+                        try:
+                            t.extractall(tmp, filter="data")
+                        except TypeError:  # Python without extraction filters
+                            t.extractall(tmp)
+                    src = next(os.path.join(tmp, n) for n in os.listdir(tmp) if os.path.isdir(os.path.join(tmp, n)))
+                    cmd = ["pkexec", "make", "-C", src, "PREFIX=/usr/local", "UDEVDIR=/etc/udev/rules.d",
+                           "UNITDIR=/etc/systemd/user", "install"]
                 GLib.idle_add(lbl.set_label, _("Installing… (type your password)"))
                 pulse["on"] = True
                 GLib.idle_add(lambda: GLib.timeout_add(120, tick) and False)
-                rc = subprocess.run(["pkexec", "make", "-C", src, "PREFIX=/usr/local", "UDEVDIR=/etc/udev/rules.d",
-                                     "UNITDIR=/etc/systemd/user", "install"],
-                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+                rc = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
                 if rc != 0:
                     GLib.idle_add(fail)
                     return

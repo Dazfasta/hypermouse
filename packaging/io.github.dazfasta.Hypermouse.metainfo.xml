@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.dazfasta.Hypermouse</id>
+  <name>Hypermouse</name>
+  <summary>Give every mouse button a new job, per game and per program</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.dazfasta"><name>Dazfasta</name></developer>
+  <description>
+    <p>Hypermouse lets you put keys, shortcuts, macros, turbo and tap/hold on any mouse button, with a
+    second layer (hypershift) for every button. Profiles switch by themselves when you change game or
+    program. Works with any mouse, from a 5-button office mouse to a 12-button MMO mouse.</p>
+  </description>
+  <launchable type="desktop-id">io.github.dazfasta.Hypermouse.desktop</launchable>
+  <url type="homepage">https://github.com/Dazfasta/hypermouse</url>
+  <url type="bugtracker">https://github.com/Dazfasta/hypermouse/issues</url>
+  <screenshots>
+    <screenshot type="default"><image>https://raw.githubusercontent.com/Dazfasta/hypermouse/main/docs/screenshots/1-buttons.png</image></screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="@VERSION@"/></releases>
+</component>

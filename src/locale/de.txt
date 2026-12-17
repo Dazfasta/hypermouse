@@ -338,3 +338,12 @@ Aktuell
 Nach Updates suchen
 Wird geprüft…
 Fragt GitHub sofort, ob es ein neueres Hypermouse gibt
+Einige Tasten deiner Maus sind gesperrt (seitliches Tastenfeld).
+Erlauben
+Lässt Hypermouse das seitliche Tastenfeld von MMO-Mäusen lesen (fügt dich zur Gruppe input hinzu). Fragt nach deinem Passwort.
+Fertig – melde dich ab und wieder an, um das seitliche Tastenfeld zu nutzen.
+Hypermouse sieht nicht, welches Programm vorne ist – GNOME braucht die kleine xremap-Erweiterung.
+Installieren
+Installiert die xremap-Erweiterung für GNOME von extensions.gnome.org.
+Fertig – melde dich ab und wieder an, damit GNOME die Erweiterung lädt.
+Das hat nicht geklappt. Versuch es später noch einmal.

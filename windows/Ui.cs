@@ -421,6 +421,7 @@ class MainForm : Form {
         foreach (var lay in new[] { "binds", "binds_shift" }) { var b = J.D(J.Get(p, lay)); if (b != null) foreach (var k in b.Keys) if (!Model.Fixed(k) && !l.Contains(k)) l.Add(k); }
         return l;
     }
+    readonly Dictionary<Row, System.Windows.Forms.Timer> fades = new Dictionary<Row, System.Windows.Forms.Timer>();
     void Flash(string src) {
         if (!Model.Fixed(src) && !SeenKeys().Contains(src)) {   // a new button the mouse sends as a key
             var l = SeenKeys(); l.Add(src); Model.Settings["seen_keys"] = l.Cast<object>().ToList(); SaveQuiet();
@@ -429,10 +430,23 @@ class MainForm : Form {
         }
         Row r;
         if (tab != "buttons" || !rows.TryGetValue(src, out r)) return;
-        r.BackColor = Th.Dark ? Color.FromArgb(48, 75, 110) : Color.FromArgb(205, 225, 250);
-        r.Box.BackColor = r.BackColor;
-        var t = new System.Windows.Forms.Timer { Interval = 450 };
-        t.Tick += (s, e) => { r.BackColor = Th.Card; r.Box.BackColor = Th.Card; t.Stop(); t.Dispose(); };
+        // light up at once, stay lit a moment, then fade back smoothly (same feel as on Linux)
+        var hi = Th.Dark ? Color.FromArgb(48, 75, 110) : Color.FromArgb(205, 225, 250);
+        System.Windows.Forms.Timer old;
+        if (fades.TryGetValue(r, out old)) { old.Stop(); old.Dispose(); fades.Remove(r); }
+        r.BackColor = hi; r.Box.BackColor = hi;
+        var start = DateTime.UtcNow;
+        var t = new System.Windows.Forms.Timer { Interval = 30 };
+        fades[r] = t;
+        t.Tick += (s, e) => {
+            double ms = (DateTime.UtcNow - start).TotalMilliseconds - 350;
+            if (r.IsDisposed) { t.Stop(); t.Dispose(); fades.Remove(r); return; }
+            if (ms < 0) return;
+            double k = Math.Min(1.0, ms / 650.0); k = 1 - (1 - k) * (1 - k);   // ease out
+            var c = Color.FromArgb((int)(hi.R + (Th.Card.R - hi.R) * k), (int)(hi.G + (Th.Card.G - hi.G) * k), (int)(hi.B + (Th.Card.B - hi.B) * k));
+            r.BackColor = c; r.Box.BackColor = c;
+            if (k >= 1) { t.Stop(); t.Dispose(); fades.Remove(r); }
+        };
         t.Start();
         try { content.ScrollControlIntoView(r); } catch (Exception) { }
     }

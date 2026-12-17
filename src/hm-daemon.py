@@ -4,9 +4,9 @@ those devices (by path, so a keyboard with a similar name is never grabbed)."""
 import os, shutil, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import evdev
-from hm_common import CONFIG, MICE, read_lines, load, save
+from hm_common import CONFIG, MICE, read_lines, load, save, xremap_bin
 
-xremap = shutil.which("xremap")
+xremap = xremap_bin()
 if not xremap:
     sys.exit("xremap is not installed – see the Hypermouse README")
 if not os.path.exists(CONFIG):

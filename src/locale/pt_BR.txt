@@ -338,3 +338,12 @@ Atualizado
 Procurar atualizações
 Verificando…
 Pergunta agora ao GitHub se há um Hypermouse mais novo
+Alguns botões do seu mouse estão bloqueados (teclado lateral).
+Permitir
+Permite que o Hypermouse leia o teclado lateral de mouses MMO (adiciona você ao grupo input). Pede sua senha.
+Pronto – saia e entre de novo para usar o teclado lateral.
+O Hypermouse não vê qual programa está na frente – o GNOME precisa da pequena extensão xremap.
+Instalar
+Instala a extensão xremap do GNOME a partir de extensions.gnome.org.
+Pronto – saia e entre de novo para o GNOME carregar a extensão.
+Não deu certo. Tente mais tarde.

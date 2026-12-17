@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.6
+
+- **Linux: download and double-click to install** – `.deb` for Ubuntu, Linux Mint, Pop!_OS and Debian 13,
+  `.rpm` for Fedora and openSUSE. No terminal needed – xremap comes with it.
+- Linux: when something is missing, the bar at the top now has a button that fixes it – **Allow** gives
+  access to an MMO mouse's side keypad, **Install** adds the xremap GNOME extension
+- Linux: the **Update** button also works when you installed the `.deb` or `.rpm`
+- Windows and macOS: a pressed mouse button now lights up at once and fades out softly, like on Linux
+
 ## 1.1.5
 
 - Linux: a pressed mouse button now lights up at once and fades out softly
