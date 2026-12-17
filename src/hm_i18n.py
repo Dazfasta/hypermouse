@@ -240,6 +240,8 @@ SV = {
     "Tell us what's missing or what didn't work": 'Berätta vad som saknas eller inte fungerade',
     'Donate': 'Donera',
     'Hypermouse is free – a small gift keeps it going': 'Hypermouse är gratis – en liten gåva håller den igång',
+    'Quit': 'Avsluta',
+    'Open': 'Öppna',
 }
 KEYS = list(SV)  # the English texts, in the order used by the files in locale/
 LOCALE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "locale")

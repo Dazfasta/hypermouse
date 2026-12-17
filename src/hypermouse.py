@@ -1207,7 +1207,9 @@ class Win(Adw.ApplicationWindow):
             short = re.sub(r"\s*\((wireless|wired|receiver)\)", "", re.sub(r"^Razer\s+", "", name), flags=re.I)
             lvl = min(100, max(0, round(pct / 10) * 10))
             box = Gtk.Box(spacing=5, tooltip_text=name)
-            box.append(Gtk.Image(icon_name=f"battery-level-{lvl}{'-charging' if plugged else ''}-symbolic"))
+            state = ("-charged" if lvl == 100 else "-charging") if plugged else ""
+            box.append(Gtk.Image.new_from_gicon(Gio.ThemedIcon.new_from_names(
+                [f"battery-level-{lvl}{state}-symbolic", "battery-symbolic"])))
             box.append(Gtk.Label(label=short, css_classes=["caption-heading"]))
             box.append(Gtk.Label(label=f"{pct} %", css_classes=["numeric", "caption-heading"] +
                                  (["error"] if pct <= 15 and not plugged else [])))
@@ -1691,6 +1693,9 @@ class Win(Adw.ApplicationWindow):
 class App(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID)
+        quit_ = Gio.SimpleAction.new("quit", None)  # used by the tray's Quit
+        quit_.connect("activate", lambda *_a: [w.close() for w in list(self.get_windows())])
+        self.add_action(quit_)
 
     def do_activate(self):
         ensure_helpers()

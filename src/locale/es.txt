@@ -321,3 +321,5 @@ Enviar comentarios
 Cuéntanos qué falta o qué no funcionó
 Donar
 Hypermouse es gratis – un pequeño aporte lo mantiene vivo
+Salir
+Abrir

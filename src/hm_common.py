@@ -3,7 +3,7 @@ import json, os, shutil, subprocess, sys, time
 from hm_i18n import _, set_language
 
 APP_ID = "io.github.dazfasta.Hypermouse"
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "hypermouse")
 RUN = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"

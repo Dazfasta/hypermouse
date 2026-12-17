@@ -7,7 +7,7 @@ import os, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gi
 gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk
+from gi.repository import Gio, GLib, Gtk
 import json
 import hm_common as hm
 from hm_i18n import _, set_language
@@ -60,7 +60,7 @@ if AI:
     i_prof.set_sensitive(False)
     i_on = Gtk.CheckMenuItem(label=_("Mouse bindings on"))
     i_notify = Gtk.CheckMenuItem(label=_("Profile notices"))
-    i_open = Gtk.MenuItem(label=_("Open Hypermouse"))
+    i_open = Gtk.MenuItem(label=_("Open"))
     busy = {"v": False}
 
     def toggled_on(item):
@@ -74,7 +74,25 @@ if AI:
     i_on.connect("toggled", toggled_on)
     i_notify.connect("toggled", toggled_notify)
     i_open.connect("activate", lambda *_: subprocess.Popen(["gtk-launch", hm.APP_ID]))
-    for w in (i_prof, Gtk.SeparatorMenuItem(), i_on, i_notify, Gtk.SeparatorMenuItem(), i_open):
+    i_quit = Gtk.MenuItem(label=_("Quit"))
+
+    def quit_all(*_a):
+        # Bindings and tray stop until the next login or until Hypermouse is opened again.
+        if hm.service_active():
+            subprocess.run(hm.runner("release-all"), stderr=subprocess.DEVNULL)  # let go of held keys first
+            hm.systemctl("stop", hm.SERVICE)
+        subprocess.run(["pkill", "-f", "hm-turbo.py"], stderr=subprocess.DEVNULL)
+        try:  # close the Hypermouse window too, if it is open (it would start the tray again)
+            Gio.bus_get_sync(Gio.BusType.SESSION).call_sync(
+                hm.APP_ID, "/" + hm.APP_ID.replace(".", "/"), "org.freedesktop.Application", "ActivateAction",
+                GLib.Variant("(sava{sv})", ("quit", [], {})), None, Gio.DBusCallFlags.NO_AUTO_START, 2000, None)
+        except GLib.Error:
+            pass
+        hm.systemctl("stop", "--no-block", hm.TRAY_SERVICE)
+        Gtk.main_quit()
+
+    i_quit.connect("activate", quit_all)
+    for w in (i_prof, Gtk.SeparatorMenuItem(), i_on, i_notify, Gtk.SeparatorMenuItem(), i_open, i_quit):
         menu.append(w)
     menu.show_all()
     ind.set_menu(menu)

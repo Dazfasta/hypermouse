@@ -1,8 +1,7 @@
 name: macOS build
 # Builds Hypermouse.app (Apple silicon + Intel) on GitHub's Macs and attaches it to the release.
+# Started by hand only (GitHub's Mac runners never picked up our jobs; the Mac zip is built on a Mac).
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       tag:

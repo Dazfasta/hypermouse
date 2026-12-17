@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.1 (Linux)
+
+- **Quit** in the tray menu – turns the bindings off and closes the tray icon and the window
+  until you log in again or open Hypermouse
+- Shorter tray menu: **Open** and **Quit**
+- The battery icon no longer shows a broken image when the mouse is fully charged
+- Clearer Linux install steps in the README
+
 ## 1.1.0
 
 - 🎨 **Lighting (Linux)** – a new tab: leave your lighting alone, one colour for the whole computer,

@@ -321,3 +321,5 @@ Envoyer un avis
 Dis-nous ce qui manque ou n'a pas marché
 Faire un don
 Hypermouse est gratuit – un petit don le fait vivre
+Quitter
+Ouvrir

@@ -321,3 +321,5 @@ Feedback senden
 Sag uns, was fehlt oder nicht funktioniert hat
 Spenden
 Hypermouse ist kostenlos – eine kleine Spende hält es am Laufen
+Beenden
+Öffnen
