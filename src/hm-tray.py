@@ -82,6 +82,7 @@ if AI:
             subprocess.run(hm.runner("release-all"), stderr=subprocess.DEVNULL)  # let go of held keys first
             hm.systemctl("stop", hm.SERVICE)
         subprocess.run(["pkill", "-f", "hm-turbo.py"], stderr=subprocess.DEVNULL)
+        write_setting("quit", True)  # opening Hypermouse again turns the bindings back on
         try:  # close the Hypermouse window too, if it is open (it would start the tray again)
             Gio.bus_get_sync(Gio.BusType.SESSION).call_sync(
                 hm.APP_ID, "/" + hm.APP_ID.replace(".", "/"), "org.freedesktop.Application", "ActivateAction",

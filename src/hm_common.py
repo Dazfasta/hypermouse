@@ -3,7 +3,7 @@ import json, os, shutil, subprocess, sys, time
 from hm_i18n import _, set_language
 
 APP_ID = "io.github.dazfasta.Hypermouse"
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "hypermouse")
 RUN = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
@@ -294,6 +294,44 @@ def export_data(profiles):
     return {"format": "hypermouse", "version": 1, "profiles": profiles}
 
 
+# One program can show its windows under several names (LibreOffice: "soffice" for the start window and
+# dialogs, "libreoffice-writer" for Writer …; others: the menu entry's id vs. its window class).
+# A profile matches all names of the programs it was given.
+_LO = ["soffice", "libreoffice", "org.libreoffice.LibreOffice"] + \
+      [f"libreoffice-{x}" for x in ("writer", "calc", "impress", "draw", "math", "base", "startcenter")]
+_fam = {"at": -1e9, "map": {}}
+
+
+def _families():
+    """window name -> every name of the same program, from the installed programs (cached 5 min)."""
+    if time.monotonic() - _fam["at"] < 300:
+        return _fam["map"]
+    m = {n: _LO for n in _LO}
+    try:
+        from gi.repository import Gio
+        for ai in Gio.AppInfo.get_all():
+            aid = (ai.get_id() or "").removesuffix(".desktop")
+            wm = ai.get_string("StartupWMClass") if hasattr(ai, "get_string") else None
+            names = {x for x in (aid, wm) if x}
+            names |= {x.lower() for x in names}
+            if len(names) > 1:
+                for n in names:
+                    m[n] = sorted(set(m.get(n, [])) | names)
+    except Exception:
+        pass
+    _fam.update(at=time.monotonic(), map=m)
+    return m
+
+
+def app_classes(apps):
+    """A profile's programs plus the other window names the same programs can have."""
+    fam = _families()
+    out = list(apps or [])
+    for a in list(out):
+        out += [x for x in fam.get(a, fam.get(a.lower(), ())) if x not in out]
+    return out
+
+
 def save(profiles):
     """Saves the app's data and writes the xremap config. -> True if xremap must be restarted."""
     import yaml
@@ -312,7 +350,7 @@ def save(profiles):
         every = bool(p.get("everywhere"))
         if p.get("off") or (not every and not p.get("apps")):
             continue  # switched off, or no programs: the profile is not used
-        app = {} if every else {"application": {"only": list(p["apps"])}}
+        app = {} if every else {"application": {"only": app_classes(p["apps"])}}
         hs = p.get("shift_btn")
         skip = (hs,) if hs else ()
         remap, mremap = build_remap(p.get("binds") or {}, i, "binds", skip)
@@ -507,7 +545,7 @@ def can_list_windows():
 def profile_for(cls, profiles):
     """The profile that applies to this window class (program profiles before 'everywhere')."""
     for p in profiles:
-        if cls and not p.get("everywhere") and cls in (p.get("apps") or []):
+        if cls and not p.get("everywhere") and cls in app_classes(p.get("apps")):
             return p
     for p in profiles:
         if p.get("everywhere"):
@@ -535,7 +573,7 @@ def next_profile():
     SETTINGS.update(data.get("settings") or {})
     set_language(SETTINGS.get("language"))
     cls = active_window()
-    group = [p for p in profiles if not p.get("everywhere") and cls and cls in (p.get("apps") or [])]
+    group = [p for p in profiles if not p.get("everywhere") and cls and cls in app_classes(p.get("apps"))]
     if not group:
         group = [p for p in profiles if p.get("everywhere")]
     if len(group) < 2:

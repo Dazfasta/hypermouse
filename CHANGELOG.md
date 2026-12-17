@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.2 (Linux)
+
+- Profiles find the right program even when it names its windows differently – LibreOffice
+  (Writer, Calc, the start window and dialogs all count as LibreOffice) and programs whose
+  window name differs from their menu entry
+- Opening Hypermouse after **Quit** turns the mouse bindings back on
+- Your bindings are written again once after an update, so improvements apply without re-saving
+
 ## 1.1.1 (Linux)
 
 - **Quit** in the tray menu – turns the bindings off and closes the tray icon and the window

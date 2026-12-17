@@ -50,6 +50,8 @@ def _app_names():
             if wm: m[wm] = n; m[wm.lower()] = n
         except Exception:
             pass
+    for n in ("soffice", "libreoffice"):  # LibreOffice's start window and dialogs
+        m.setdefault(n, "LibreOffice")
     return m
 
 
@@ -105,6 +107,26 @@ def ensure_helpers():
             pass
     else:
         systemctl("start", TRAY_SERVICE)
+    data = read_store()
+    if data.get("profiles") and (data.get("settings") or {}).get("cfg_ver") != VERSION:
+        # after an update: write the bindings again so they get the new version's improvements
+        try:
+            profiles = load()              # also reads the settings
+            SETTINGS["cfg_ver"] = VERSION  # saved together with them
+            save(profiles)
+            if service_active():
+                systemctl("restart", SERVICE)
+            data = read_store()
+        except Exception:
+            pass
+    if (data.get("settings") or {}).get("quit"):  # opened again after Quit in the tray: bindings back on
+        systemctl("start", SERVICE)
+        data["settings"]["quit"] = False
+        try:
+            with open(STORE, "w") as f:
+                json.dump(data, f, ensure_ascii=False, indent=1)
+        except OSError:
+            pass
     if gnome_shortcuts():
         try:
             mk = Gio.Settings.new(KB_SCHEMA)
