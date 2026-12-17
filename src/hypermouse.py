@@ -1062,7 +1062,6 @@ class Win(Adw.ApplicationWindow):
             row.add_suffix(Gtk.Image(icon_name="insert-link-symbolic"))
             row.connect("activated", lambda _r, u=url: Gtk.UriLauncher(uri=u).launch(self, None, None, None))
             about.add(row)
-        page_set.add(about)
         if self.dpi_devs:
             ngrp = Adw.PreferencesGroup(title=_("Normal mouse speed"))
             nr = Adw.SpinRow.new_with_range(0, max(d[3] for d in self.dpi_devs), 50)
@@ -1106,6 +1105,7 @@ class Win(Adw.ApplicationWindow):
         sgrp.add(self.status)
         page_set.add(sgrp)
         self.adv_widgets.append(sgrp)
+        page_set.add(about)  # last on the page
 
         self.toast.set_child(stack)
         tv.set_content(self.toast)
