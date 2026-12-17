@@ -73,7 +73,24 @@ if AI:
 
     i_on.connect("toggled", toggled_on)
     i_notify.connect("toggled", toggled_notify)
-    i_open.connect("activate", lambda *_: subprocess.Popen(["gtk-launch", hm.APP_ID]))
+    def open_app(*_a):
+        subprocess.Popen(["gtk-launch", hm.APP_ID])
+        return False
+
+    i_open.connect("activate", open_app)
+
+    # Double-click on the icon opens Hypermouse. The tray library has no handler for the
+    # "Activate" call the panel sends on double-click, so we watch for it on the bus ourselves.
+    def on_bus_message(_conn, msg, incoming):
+        if incoming and msg.get_message_type() == Gio.DBusMessageType.METHOD_CALL \
+                and msg.get_member() == "Activate" and msg.get_interface() == "org.kde.StatusNotifierItem":
+            GLib.idle_add(open_app)
+        return msg
+
+    try:
+        Gio.bus_get_sync(Gio.BusType.SESSION).add_filter(on_bus_message)
+    except GLib.Error:
+        pass
     i_quit = Gtk.MenuItem(label=_("Quit"))
 
     def quit_all(*_a):
@@ -97,6 +114,7 @@ if AI:
         menu.append(w)
     menu.show_all()
     ind.set_menu(menu)
+    ind.set_secondary_activate_target(i_open)  # middle-click opens it too
 
 
 def sync_tray(cur, on):
