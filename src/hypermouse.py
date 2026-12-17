@@ -214,7 +214,9 @@ def pretty(v):
 
 
 CSS = b"""
-row.hm-hit { background-color: alpha(@accent_bg_color, 0.45); transition: background-color 200ms; }
+/* pressed button: lights up at once, then fades out softly (GPU-cheap CSS transition) */
+row.hm-row { transition: background-color 650ms ease-out; }
+row.hm-row.hm-hit { background-color: alpha(@accent_bg_color, 0.45); transition: background-color 60ms ease-in; }
 """
 
 
@@ -1402,7 +1404,7 @@ class Win(Adw.ApplicationWindow):
             self.app_rows.append(r)
 
     def make_row(self, src, title):
-        row = Adw.ActionRow(title=title)
+        row = Adw.ActionRow(title=title, css_classes=["hm-row"])
         btn = Gtk.Button(label=_("Default"), valign=Gtk.Align.CENTER, tooltip_text=_("Click to choose what this button does"))
         btn.connect("clicked", self.on_click, src)
         rs = Gtk.Button(icon_name="edit-undo-symbolic", valign=Gtk.Align.CENTER, tooltip_text=_("Back to default"))
@@ -1605,7 +1607,7 @@ class Win(Adw.ApplicationWindow):
             row.remove_css_class("hm-hit")
             self.timers.pop(src, None)
             return False
-        self.timers[src] = GLib.timeout_add(1500, off)
+        self.timers[src] = GLib.timeout_add(350, off)   # held this long, then the CSS fade takes over
         return False
 
     # ---------- hypershift ----------
