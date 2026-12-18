@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.9
+
+- Linux (GNOME): the profile could go missing when a program opened with no other window in front – fixed
+
 ## 1.1.8
 
 - **Linux: the tray is down from about 56 to 7 MB and sleeps until something happens.** It used to look twice a

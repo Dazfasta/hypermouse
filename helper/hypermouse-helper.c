@@ -157,9 +157,13 @@ static void set_window(const char *cls)
 }
 
 /* ---------- GNOME: the shell says when another program comes to the front; the xremap extension knows which ---------- */
+static guint question;
+
 static void on_class(GObject *c, GAsyncResult *r, gpointer u)
 {
     g_autoptr(GVariant) v = g_dbus_connection_call_finish(bus, r, NULL);
+    /* with no window in front the shell doesn't answer at all: that question times out, maybe after a newer answer */
+    if (GPOINTER_TO_UINT(u) != question) return;
     const char *cls = NULL;
     if (v) g_variant_get(v, "(&s)", &cls);
     set_window(cls);
@@ -169,7 +173,7 @@ static gboolean gnome_ask(gpointer u)
 {
     ask_id = 0;
     g_dbus_connection_call(bus, "org.gnome.Shell", "/com/k0kubun/Xremap", "com.k0kubun.Xremap", "WMClass", NULL,
-                           G_VARIANT_TYPE("(s)"), G_DBUS_CALL_FLAGS_NONE, 1000, NULL, on_class, NULL);
+                           G_VARIANT_TYPE("(s)"), G_DBUS_CALL_FLAGS_NONE, 1000, NULL, on_class, GUINT_TO_POINTER(++question));
     return G_SOURCE_REMOVE;
 }
 

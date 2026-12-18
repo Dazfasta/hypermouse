@@ -209,7 +209,7 @@ static class Keys2 {
 }
 
 static class Model {
-    public const string Version = "1.1.8";
+    public const string Version = "1.1.9";
     public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Hypermouse");
     public static readonly string Store = Path.Combine(Dir, "profiles.json");
     public static readonly string Backups = Path.Combine(Dir, "backups");
