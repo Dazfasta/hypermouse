@@ -19,6 +19,9 @@ if "--version" in sys.argv:
     print("Hypermouse", VERSION)
     sys.exit(0)
 
+# Draw with the CPU (cairo) unless you choose otherwise: for a small, mostly still window it is just as
+# smooth, and it saves ~250 MB of memory that the GPU driver otherwise maps into the app.
+os.environ.setdefault("GSK_RENDERER", "cairo")
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -221,12 +224,17 @@ row.hm-row.hm-hit { background-color: alpha(@accent_bg_color, 0.45); transition:
 """
 
 
-def watch_output(callback):
-    """Reads xremap's virtual device: only the chosen mice's buttons arrive there (not the keyboard)."""
+def watch_output(callback, listen):
+    """Reads xremap's virtual device: only the chosen mice's buttons arrive there (not the keyboard).
+    Only while listen is set (the window is in front): every mouse movement passes through that device,
+    so reading it in the background would cost CPU while you play."""
+    import select
+
     def name(code):
         n = ec.KEY.get(code) or ec.BTN.get(code)
         return n[0] if isinstance(n, (list, tuple)) else n   # newer python-evdev gives tuples for codes with two names
     while True:
+        listen.wait()
         dev = None
         for p in evdev.list_devices():
             try:
@@ -234,21 +242,30 @@ def watch_output(callback):
                 if d.name == OUTPUT_NAME:
                     dev = d
                     break
+                d.close()
             except OSError:
                 pass
         if not dev:
             time.sleep(2)
             continue
         try:
-            for e in dev.read_loop():
-                if e.type == ec.EV_KEY and e.value == 1 and name(e.code):
-                    GLib.idle_add(callback, name(e.code))
-                elif e.type == ec.EV_REL and e.code == ec.REL_HWHEEL and e.value:
-                    GLib.idle_add(callback, "XLeftScroll" if e.value < 0 else "XRightScroll")
-                elif e.type == ec.EV_REL and e.code == ec.REL_WHEEL and e.value:
-                    GLib.idle_add(callback, "XUpScroll" if e.value > 0 else "XDownScroll")
+            while listen.is_set():
+                if not select.select([dev.fd], [], [], 0.5)[0]:
+                    continue
+                for e in dev.read():
+                    if e.type == ec.EV_KEY and e.value == 1 and name(e.code):
+                        GLib.idle_add(callback, name(e.code))
+                    elif e.type == ec.EV_REL and e.code == ec.REL_HWHEEL and e.value:
+                        GLib.idle_add(callback, "XLeftScroll" if e.value < 0 else "XRightScroll")
+                    elif e.type == ec.EV_REL and e.code == ec.REL_WHEEL and e.value:
+                        GLib.idle_add(callback, "XUpScroll" if e.value > 0 else "XDownScroll")
         except OSError:
             time.sleep(1)
+        finally:
+            try:
+                dev.close()
+            except Exception:
+                pass
 
 
 def mice():
@@ -293,6 +310,7 @@ def watch_motion(callback, stop):
     """Lyssnar (utan att fånga) på alla musliknande enheter; en enhet räknas som mus
     först när den flyttar pekaren. Musmattor och tangentbordsmottagare gör aldrig det."""
     open_devs = {}
+    not_mice = set()      # keyboards, pads … – looked at once, never opened again (until unplugged)
 
     def reader(path, dev):
         try:
@@ -309,9 +327,9 @@ def watch_motion(callback, stop):
             except Exception: pass
 
     while not stop.is_set():
-        for pth in evdev.list_devices():
-            if pth in open_devs:
-                continue
+        now = set(evdev.list_devices())
+        not_mice &= now                      # an unplugged device may come back as something else
+        for pth in now - set(open_devs) - not_mice:
             try:
                 d = evdev.InputDevice(pth)
                 c = d.capabilities()
@@ -319,9 +337,12 @@ def watch_motion(callback, stop):
                     open_devs[pth] = d
                     threading.Thread(target=reader, args=(pth, d), daemon=True).start()
                 else:
+                    not_mice.add(pth)
                     d.close()
             except OSError:
                 pass
+        for pth in set(open_devs) - now:     # unplugged mouse: let it be found again
+            open_devs.pop(pth, None)
         stop.wait(3)
 
 
@@ -795,7 +816,7 @@ class Win(Adw.ApplicationWindow):
         # batteri: namn, procent och om musen är inkopplad (döljs om ingen mus rapporterar batteri)
         self.batt = Gtk.Box(spacing=14, visible=False)
         self.update_battery()
-        GLib.timeout_add_seconds(3, self.update_battery)
+        GLib.timeout_add_seconds(20, self.update_battery)   # battery changes slowly
         self.connect("notify::is-active", lambda w, _p: w.is_active() and self.update_battery())
         for name, fn in (("export-one", lambda *_: self.export(False)), ("export-all", lambda *_: self.export(True)),
                          ("import", lambda *_: self.do_import())):
@@ -1161,7 +1182,11 @@ class Win(Adw.ApplicationWindow):
 
         self.fill_profiles()
         self.update_button_rows()
-        threading.Thread(target=watch_output, args=(self.highlight,), daemon=True).start()
+        self.listen = threading.Event()
+        self.connect("notify::is-active", lambda w, _p: self.listen.set() if w.is_active() else self.listen.clear())
+        if self.is_active():
+            self.listen.set()
+        threading.Thread(target=watch_output, args=(self.highlight, self.listen), daemon=True).start()
 
     # ---------- hjälp ----------
     @property
@@ -1404,6 +1429,10 @@ class Win(Adw.ApplicationWindow):
         return True
 
     def show_battery(self, b):
+        key = [(n, min(100, max(0, round(p / 10) * 10)), pl) for n, p, pl in b]
+        if key == getattr(self, "_batt_shown", None):
+            return False            # same as on screen: no rebuild
+        self._batt_shown = key
         while (c := self.batt.get_first_child()) is not None:
             self.batt.remove(c)
         self.batt.set_visible(bool(b))

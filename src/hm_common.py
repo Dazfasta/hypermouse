@@ -3,7 +3,7 @@ import json, os, shutil, subprocess, sys, time
 from hm_i18n import _, set_language
 
 APP_ID = "io.github.dazfasta.Hypermouse"
-VERSION = "1.1.6"
+VERSION = "1.1.7"
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "hypermouse")
 RUN = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
@@ -69,6 +69,27 @@ def systemctl(*args, quiet=True):
 
 def service_active():
     return systemctl("is-active", "-q", SERVICE)
+
+
+_sd = {"conn": None}
+
+
+def service_active_fast():
+    """Same answer as service_active(), asked over D-Bus inside this process (no new program started)."""
+    try:
+        from gi.repository import Gio, GLib
+        if _sd["conn"] is None:
+            _sd["conn"] = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        c = _sd["conn"]
+        path = c.call_sync("org.freedesktop.systemd1", "/org/freedesktop/systemd1", "org.freedesktop.systemd1.Manager",
+                           "LoadUnit", GLib.Variant("(s)", (SERVICE,)), GLib.VariantType("(o)"),
+                           Gio.DBusCallFlags.NONE, 1000, None).unpack()[0]
+        st = c.call_sync("org.freedesktop.systemd1", path, "org.freedesktop.DBus.Properties", "Get",
+                         GLib.Variant("(ss)", ("org.freedesktop.systemd1.Unit", "ActiveState")),
+                         GLib.VariantType("(v)"), Gio.DBusCallFlags.NONE, 1000, None).unpack()[0]
+        return st == "active"
+    except Exception:
+        return service_active()
 
 
 def notify(title, body, timeout=None):

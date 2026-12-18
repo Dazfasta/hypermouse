@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.7
+
+- **Welcome guide** the first time you open Hypermouse (Linux, Windows, macOS): three short steps,
+  and on Linux a live count of the buttons it has found. **Got it** hides it for good.
+- **Lighter on Linux:**
+  - the window uses about a third of the memory (≈ 340 → 110 MB)
+  - it only listens to your mouse while the window is in front – nothing while you play
+  - it no longer re-opens every input device every 3 seconds, and reads the mouse battery every 20 s
+  - the tray only talks to the panel when something changed, and checks the service without starting a program
+- macOS builds now come straight from GitHub, like Windows and Linux
+
 ## 1.1.6
 
 - **Linux: download and double-click to install** – `.deb` for Ubuntu, Linux Mint, Pop!_OS and Debian 13,

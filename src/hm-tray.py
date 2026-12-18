@@ -117,10 +117,17 @@ if AI:
     ind.set_secondary_activate_target(i_open)  # middle-click opens it too
 
 
+_shown = {"key": None}
+
+
 def sync_tray(cur, on):
     if not ind:
         return
     s = settings()
+    key = (cur, on, s.get("tray", True), s.get("notify", True))
+    if key == _shown["key"]:
+        return          # nothing changed: don't send the panel a new label and icon twice a second
+    _shown["key"] = key
     want = AI.IndicatorStatus.ACTIVE if s.get("tray", True) else AI.IndicatorStatus.PASSIVE
     if ind.get_status() != want:
         ind.set_status(want)
@@ -222,7 +229,7 @@ svc = {"on": False, "at": -99.0}
 def service_on():
     """Is the mouse service running? Asked at most every 2 seconds."""
     if time.monotonic() - svc["at"] > 2:
-        svc["on"], svc["at"] = hm.service_active(), time.monotonic()
+        svc["on"], svc["at"] = hm.service_active_fast(), time.monotonic()
     return svc["on"]
 
 
