@@ -8,6 +8,7 @@ install:
 	install -Dm755 bin/hypermouse $(DESTDIR)$(PREFIX)/bin/hypermouse
 	sed -i 's|/usr/share/hypermouse|$(LIB)|' $(DESTDIR)$(PREFIX)/bin/hypermouse
 	install -Dm644 src/hm_common.py $(DESTDIR)$(LIB)/hm_common.py
+	install -Dm644 src/hm_onboard.py $(DESTDIR)$(LIB)/hm_onboard.py
 	install -Dm644 src/hm_i18n.py $(DESTDIR)$(LIB)/hm_i18n.py
 	install -Dm644 -t $(DESTDIR)$(LIB)/locale src/locale/*.txt
 	install -Dm755 src/hypermouse.py $(DESTDIR)$(LIB)/hypermouse.py

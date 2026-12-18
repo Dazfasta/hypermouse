@@ -36,7 +36,7 @@ chmod -R u=rwX,go=rX "$R"; chmod 755 "$R"/usr/share/hypermouse/hypermouse-helper
 SUMMARY="Give every mouse button a new job, per game and per program"
 DESC="Keys, shortcuts, macros, turbo, tap/hold and hypershift on any mouse button. Profiles switch by themselves when you change game or program. Works with any mouse. Comes with xremap."
 POST='udevadm control --reload-rules 2>/dev/null || true
-udevadm trigger --subsystem-match=input --subsystem-match=misc 2>/dev/null || true
+udevadm trigger --subsystem-match=input --subsystem-match=misc --subsystem-match=hidraw 2>/dev/null || true
 modprobe uinput 2>/dev/null || true'
 
 # ---- .deb (Ubuntu, Linux Mint, Pop!_OS, Debian 13) ----

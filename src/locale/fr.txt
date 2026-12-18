@@ -355,3 +355,38 @@ Compris
 Masque ce guide. Tes boutons restent comme ils sont.
 {} boutons trouvés jusqu'ici
 Aucun bouton trouvé pour l'instant – appuie sur un !
+Où vos boutons sont enregistrés
+Dans l’application
+Boutons différents par programme, macros et scripts. Hypermouse s’en charge.
+Dans la souris (bêta)
+Un jeu de boutons qui marche sur tout ordinateur, sans Hypermouse.
+Modifications pas encore enregistrées dans la souris
+Enregistrer dans la souris
+Enregistre les boutons de ce profil dans la souris
+La souris a les boutons de {}
+Terminé
+Ça n’a pas marché
+Hypermouse ne peut pas encore parler à la souris. Débranchez-la (ou son récepteur), rebranchez-la et réessayez.
+Aucun bouton de ce profil ne peut être enregistré dans la souris. Donnez d’abord à un bouton une touche, un raccourci, un clic ou un turbo.
+Certains boutons ont pu changer. Allumez la souris et choisissez Rétablir.
+Votre souris marche comme avant.
+Signalez-le et nous corrigerons : vous voyez tout avant l’envoi.
+Signaler un problème
+Rétablir
+Aucune souris avec mémoire intégrée trouvée
+Enregistrer {} dans votre souris ?
+Hypermouse garde d’abord une copie du contenu de la souris pour pouvoir revenir en arrière. Laissez la souris allumée pendant l’enregistrement.
+Bêta : pas encore testé avec toutes les souris.
+Choisissez dans quelle souris enregistrer
+{} boutons enregistrés dans la souris.
+Ceux-ci ont encore besoin d’Hypermouse : {}
+Enregistrement dans la souris…
+Connectez d’abord la souris pour la rétablir
+La souris est comme avant et vos boutons sont de nouveau dans l’application.
+Rétablissement de la souris…
+Choisissez d’abord une couleur (Fixe)
+Enregistrement de la couleur…
+La couleur est enregistrée et reste après la veille et sur d’autres ordinateurs.
+Garder cette couleur dans l’appareil (bêta)
+Enregistrée dans la souris et le tapis Razer, pour éviter l’arc-en-ciel après la veille
+Enregistre la couleur dans la mémoire de l’appareil

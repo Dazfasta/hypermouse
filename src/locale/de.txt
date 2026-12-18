@@ -355,3 +355,38 @@ Verstanden
 Blendet diese Anleitung aus. Deine Tasten bleiben, wie sie sind.
 Bisher {} Tasten gefunden
 Noch keine Tasten gefunden – drück eine!
+Wo deine Tasten gespeichert sind
+In der App
+Andere Tasten je Programm, Makros und Skripte. Hypermouse erledigt das.
+In der Maus (Beta)
+Eine Tastenbelegung, die an jedem Computer ohne Hypermouse funktioniert.
+Änderungen noch nicht in der Maus gespeichert
+In der Maus speichern
+Speichert die Tasten dieses Profils in der Maus
+Die Maus hat die Tasten von {}
+Fertig
+Das hat nicht geklappt
+Hypermouse darf noch nicht mit der Maus sprechen. Zieh sie (oder den Empfänger) ab, steck sie wieder ein und versuch es erneut.
+Keine Taste dieses Profils kann in der Maus gespeichert werden. Gib einer Taste zuerst eine Taste, ein Kürzel, einen Klick oder Turbo.
+Einige Tasten können geändert sein. Schalte die Maus ein und wähle Zurücksetzen.
+Deine Maus funktioniert wie zuvor.
+Melde es und wir beheben es: du siehst alles, bevor es gesendet wird.
+Problem melden
+Zurücksetzen
+Keine Maus mit eigenem Speicher gefunden
+{} in deiner Maus speichern?
+Hypermouse sichert zuerst, was in der Maus ist, damit du jederzeit zurück kannst. Lass die Maus beim Speichern an.
+Beta: noch nicht mit jeder Maus getestet.
+Wähle, in welcher Maus gespeichert wird
+{} Tasten sind in der Maus gespeichert.
+Diese brauchen weiterhin Hypermouse: {}
+Wird in der Maus gespeichert…
+Verbinde zuerst die Maus, damit sie zurückgesetzt werden kann
+Die Maus ist wie vorher, und deine Tasten sind wieder in der App.
+Maus wird zurückgesetzt…
+Wähle zuerst eine Farbe (Statisch)
+Farbe wird gespeichert…
+Die Farbe ist gespeichert und bleibt nach dem Ruhezustand und an anderen Computern.
+Farbe im Gerät behalten (Beta)
+Wird in Razer-Maus und -Matte gespeichert, damit nach dem Ruhezustand kein Regenbogen kommt
+Speichert die Farbe im Gerätespeicher

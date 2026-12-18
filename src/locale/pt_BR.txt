@@ -355,3 +355,38 @@ Entendi
 Oculta este guia. Seus botões ficam como estão.
 {} botões encontrados até agora
 Nenhum botão encontrado ainda – pressione um!
+Onde seus botões ficam salvos
+No aplicativo
+Botões diferentes por programa, macros e scripts. O Hypermouse cuida disso.
+No mouse (beta)
+Um conjunto de botões que funciona em qualquer computador, sem o Hypermouse.
+Alterações ainda não salvas no mouse
+Salvar no mouse
+Salva os botões deste perfil no mouse
+O mouse tem os botões de {}
+Pronto
+Não funcionou
+O Hypermouse ainda não pode falar com o mouse. Desconecte-o (ou o receptor), conecte de novo e tente outra vez.
+Nenhum botão deste perfil pode ser salvo no mouse. Primeiro dê a um botão uma tecla, atalho, clique ou turbo.
+Alguns botões podem ter mudado. Ligue o mouse e escolha Restaurar.
+Seu mouse funciona como antes.
+Avise e nós corrigimos: você vê tudo antes de enviar.
+Relatar um problema
+Restaurar
+Nenhum mouse com memória própria encontrado
+Salvar {} no seu mouse?
+O Hypermouse primeiro guarda uma cópia do que está no mouse, para você poder voltar. Deixe o mouse ligado enquanto salva.
+Beta: ainda não testado em todos os mouses.
+Escolha em qual mouse salvar
+{} botões salvos no mouse.
+Estes ainda precisam do Hypermouse: {}
+Salvando no mouse…
+Conecte o mouse primeiro, para poder restaurá-lo
+O mouse está como antes, e seus botões voltaram para o aplicativo.
+Restaurando o mouse…
+Escolha primeiro uma cor (Estática)
+Salvando a cor…
+A cor está salva e continua após a suspensão e em outros computadores.
+Manter esta cor no dispositivo (beta)
+Salva no mouse e mousepad Razer, para não virar arco-íris após a suspensão
+Salva a cor na memória do dispositivo

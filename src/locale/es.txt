@@ -355,3 +355,38 @@ Entendido
 Oculta esta guía. Tus botones se quedan como están.
 {} botones encontrados hasta ahora
 Aún no hay botones: ¡pulsa uno!
+Dónde se guardan tus botones
+En la aplicación
+Botones distintos por programa, macros y scripts. Hypermouse se encarga.
+En el ratón (beta)
+Un conjunto de botones que funciona en cualquier ordenador, sin Hypermouse.
+Cambios aún no guardados en el ratón
+Guardar en el ratón
+Guarda los botones de este perfil en el ratón
+El ratón tiene los botones de {}
+Listo
+No ha funcionado
+Hypermouse aún no puede comunicarse con el ratón. Desconéctalo (o su receptor), vuelve a conectarlo e inténtalo de nuevo.
+Ningún botón de este perfil se puede guardar en el ratón. Asigna antes una tecla, un atajo, un clic o turbo.
+Puede que algunos botones hayan cambiado. Enciende el ratón y elige Restaurar.
+Tu ratón funciona como antes.
+Avísanos y lo arreglamos: verás todo antes de enviarlo.
+Informar de un problema
+Restaurar
+No se encontró ningún ratón con memoria propia
+¿Guardar {} en tu ratón?
+Hypermouse guarda antes una copia de lo que hay en el ratón para que siempre puedas volver atrás. Deja el ratón encendido mientras guarda.
+Beta: aún no se ha probado con todos los ratones.
+Elige en qué ratón guardar
+{} botones guardados en el ratón.
+Estos siguen necesitando Hypermouse: {}
+Guardando en el ratón…
+Conecta antes el ratón para poder restaurarlo
+El ratón está como antes y tus botones vuelven a estar en la aplicación.
+Restaurando el ratón…
+Elige antes un color (Fijo)
+Guardando el color…
+El color está guardado y se mantiene tras la suspensión y en otros ordenadores.
+Guardar este color en el dispositivo (beta)
+Se guarda en tu ratón y alfombrilla Razer, para que no vuelva al arcoíris tras la suspensión
+Guarda el color en la memoria del dispositivo

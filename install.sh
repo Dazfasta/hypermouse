@@ -87,7 +87,7 @@ else
 fi
 $SUDO make -C "$src" "${make_args[@]}" install
 $SUDO udevadm control --reload-rules 2>/dev/null || true
-$SUDO udevadm trigger --subsystem-match=input --subsystem-match=misc 2>/dev/null || true
+$SUDO udevadm trigger --subsystem-match=input --subsystem-match=misc --subsystem-match=hidraw 2>/dev/null || true
 $SUDO modprobe uinput 2>/dev/null || true
 echo uinput | $SUDO tee /etc/modules-load.d/hypermouse-uinput.conf >/dev/null
 # MMO mice: the side keypad is a keyboard device, which needs the input group

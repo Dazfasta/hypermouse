@@ -1,3 +1,6 @@
 # Hypermouse: give the logged-in user access to mice and to /dev/uinput (for xremap's virtual device).
 KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+# Razer mice and mouse mats: lets the app save buttons and colours in the device itself
+SUBSYSTEM=="hidraw", KERNELS=="*:1532:00*", TAG+="uaccess"
+SUBSYSTEM=="hidraw", KERNELS=="*:1532:0C*", TAG+="uaccess"
 SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_MOUSE}=="1", TAG+="uaccess"

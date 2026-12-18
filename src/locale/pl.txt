@@ -355,3 +355,38 @@ Rozumiem
 Ukrywa ten przewodnik. Twoje przyciski zostają bez zmian.
 Znaleziono dotąd {} przycisków
 Nie znaleziono jeszcze przycisków – naciśnij jeden!
+Gdzie zapisywane są przyciski
+W aplikacji
+Różne przyciski w programach, makra i skrypty. Zajmuje się tym Hypermouse.
+W myszy (beta)
+Jeden zestaw przycisków, działa na każdym komputerze bez Hypermouse.
+Zmiany jeszcze niezapisane w myszy
+Zapisz w myszy
+Zapisuje przyciski tego profilu w myszy
+Mysz ma przyciski z profilu {}
+Gotowe
+Nie udało się
+Hypermouse nie ma jeszcze dostępu do myszy. Odłącz ją (lub odbiornik), podłącz ponownie i spróbuj jeszcze raz.
+Żadnego przycisku tego profilu nie da się zapisać w myszy. Najpierw przypisz klawisz, skrót, kliknięcie lub turbo.
+Niektóre przyciski mogły się zmienić. Włącz mysz i wybierz Przywróć.
+Mysz działa jak wcześniej.
+Zgłoś to, a naprawimy: zobaczysz wszystko przed wysłaniem.
+Zgłoś problem
+Przywróć
+Nie znaleziono myszy z własną pamięcią
+Zapisać {} w myszy?
+Hypermouse najpierw zachowa kopię zawartości myszy, więc zawsze możesz wrócić. Nie wyłączaj myszy podczas zapisu.
+Beta: jeszcze nie przetestowano z każdą myszą.
+Wybierz, w której myszy zapisać
+Przyciski zapisane w myszy: {}.
+Te nadal wymagają Hypermouse: {}
+Zapisywanie w myszy…
+Najpierw podłącz mysz, aby można ją było przywrócić
+Mysz jest taka jak wcześniej, a przyciski są znów w aplikacji.
+Przywracanie myszy…
+Najpierw wybierz jeden kolor (Stały)
+Zapisywanie koloru…
+Kolor jest zapisany i pozostanie po uśpieniu oraz na innych komputerach.
+Zachowaj kolor w urządzeniu (beta)
+Zapisywany w myszy i podkładce Razer, by po uśpieniu nie wracała tęcza
+Zapisuje kolor w pamięci urządzenia

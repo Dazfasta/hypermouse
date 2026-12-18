@@ -467,6 +467,20 @@ def install_gnome_ext():
     return True
 
 
+def in_mouse():
+    """The buttons that are saved in the mouse itself: {button: binding}, {} = everything is in the app."""
+    return (SETTINGS.get("in_mouse") or {}).get("binds") or {}
+
+
+def app_binds(binds):
+    """The bindings the app takes care of: not the buttons saved in the mouse, and not keys the mouse now sends itself."""
+    mine = in_mouse()
+    if not mine:
+        return binds or {}
+    sent = output_keys([{"binds": mine}])
+    return {k: v for k, v in (binds or {}).items() if k not in mine and k not in sent}
+
+
 def save(profiles):
     """Saves the app's data and writes the xremap config. -> True if xremap must be restarted."""
     import yaml
@@ -488,12 +502,12 @@ def save(profiles):
         app = {} if every else {"application": {"only": app_classes(p["apps"])}}
         hs = p.get("shift_btn")
         skip = (hs,) if hs else ()
-        remap, mremap = build_remap(p.get("binds") or {}, i, "binds", skip)
+        remap, mremap = build_remap(app_binds(p.get("binds")), i, "binds", skip)
         if hs:
             hyper = ipc = True
             mode = f"hypershift{i}"
             mremap[hs] = {"skip_key_event": True, "press": {"set_mode": mode}, "release": {"set_mode": "default"}}
-            sremap, _unused = build_remap(p.get("binds_shift") or {}, i, "binds_shift", skip)
+            sremap, _unused = build_remap(app_binds(p.get("binds_shift")), i, "binds_shift", skip)
             (g_shift if every else shift_maps).append({"name": p["name"] + " (hypershift)", **app,
                                                        "mode": mode, "remap": sremap})
         if any("launch" in (v.get("press") or {}) for v in mremap.values()) or \

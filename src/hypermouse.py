@@ -3,7 +3,7 @@
 
 Each profile = its own bindings + the programs it applies to (or every program).
 Everywhere else the buttons work as usual."""
-import json, os, re, shutil, subprocess, sys, threading, time
+import json, os, re, shutil, subprocess, sys, threading, time, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hm_common import *          # noqa: F401,F403  (paths, settings, save/load, windows)
 import hm_common as hm
@@ -976,6 +976,30 @@ class Win(Adw.ApplicationWindow):
                                  not any(v for pr in self.profiles for v in (pr.get("binds") or {}).values()))
         page.add(self.welcome)
 
+        # --- where the buttons are saved ---
+        self.where_grp = Adw.PreferencesGroup(title=_("Where your buttons are saved"))
+        self.where = {}
+        for key, title, sub in (("app", _("In the app"), _("Different buttons per program, macros and scripts. Hypermouse does the work.")),
+                                ("mouse", _("In the mouse (beta)"), _("One set of buttons that works on any computer, without Hypermouse."))):
+            c = Gtk.CheckButton(valign=Gtk.Align.CENTER, group=self.where.get("app"))
+            r = Adw.ActionRow(title=title, subtitle=sub, tooltip_text=sub)
+            r.add_prefix(c)
+            r.set_activatable_widget(c)
+            self.where[key] = c
+            self.where_grp.add(r)
+        self.where["mouse" if hm.in_mouse() else "app"].set_active(True)
+        self.where["mouse"].connect("toggled", self.on_where)
+        self.resave = Adw.ActionRow(title=_("Changes not saved in the mouse yet"))
+        rb = Gtk.Button(label=_("Save to mouse"), valign=Gtk.Align.CENTER, css_classes=["suggested-action"],
+                        tooltip_text=_("Saves this profile's buttons in the mouse"))
+        rb.connect("clicked", lambda *_a: self.to_mouse())
+        self.resave.add_suffix(rb)
+        self.where_grp.add(self.resave)
+        self.where_grp.set_visible(bool(hm.in_mouse()))     # else shown when a mouse with its own memory is found
+        self.ob_mice = []
+        page.add(self.where_grp)
+        threading.Thread(target=self.find_memory_mice, daemon=True).start()
+
         # --- lager (normalt / hypershift) ---
         self.layer_grp = Adw.PreferencesGroup(title=_("Layer"))
         lbox = Gtk.Box(css_classes=["linked"], homogeneous=True, margin_top=2)
@@ -1092,6 +1116,13 @@ class Win(Adw.ApplicationWindow):
         mrow.connect("notify::selected", on_mode)
         rgrp.add(mrow)
         self.all_ed.add_to(rgrp)
+        self.ob_lights = []
+        self.color_row = Adw.ActionRow(title=_("Keep this colour in the device (beta)"), visible=False,
+                                       subtitle=_("Stored in your Razer mouse and mat, so it doesn't turn into a rainbow after sleep"))
+        cb = Gtk.Button(label=_("Save"), valign=Gtk.Align.CENTER, tooltip_text=_("Stores the colour in the device's own memory"))
+        cb.connect("clicked", self.on_save_color)
+        self.color_row.add_suffix(cb)
+        rgrp.add(self.color_row)
         page_rgb.add(rgrp)
         page_rgb.add(self.rgb_grp)
 
@@ -1359,6 +1390,7 @@ class Win(Adw.ApplicationWindow):
         self.rgb_grp.set_visible(rgb_mode(SETTINGS) == "program" and bool(self.rgb_devs))
         if hasattr(self, "all_ed"):
             self.all_ed.set_visible(rgb_mode(SETTINGS) == "all")
+            self.color_row.set_visible(bool(self.ob_lights) and rgb_mode(SETTINGS) == "all")
         for k in self.rows:
             if k == self.prof.get("shift_btn"):
                 self.buttons[k].set_label(_("Hypershift key"))
@@ -1367,6 +1399,7 @@ class Win(Adw.ApplicationWindow):
                 self.buttons[k].set_label(pretty(self.lb.get(k)))
                 self.buttons[k].set_sensitive(True)
         self.refresh_resets()
+        self.update_where()
         self.refresh_apps()
         self.update_layer_ui()
         self.del_btn.set_sensitive(len(self.profiles) > 1)
@@ -1398,6 +1431,7 @@ class Win(Adw.ApplicationWindow):
         for k, rs in self.resets.items():
             rs.set_visible(bool(self.lb.get(k)) and k != self.prof.get("shift_btn"))
         self.reset_all.set_sensitive(bool(self.lb))
+        self.update_where()
 
     def on_advanced(self, row, _p):
         SETTINGS["advanced"] = row.get_active()
@@ -1713,6 +1747,196 @@ class Win(Adw.ApplicationWindow):
             return False
         self.timers[src] = GLib.timeout_add(350, off)   # held this long, then the CSS fade takes over
         return False
+
+    # ---------- saved in the mouse ----------
+    def find_memory_mice(self):
+        import hm_onboard as ob
+        try:
+            found, lights = ob.mice(), ob.razer_mice(mats=True)
+        except Exception:
+            return
+
+        def show():
+            self.ob_mice, self.ob_lights = found, lights
+            self.where_grp.set_visible(bool(found) or bool(hm.in_mouse()))
+            self.color_row.set_visible(bool(lights) and rgb_mode(SETTINGS) == "all")
+            return False
+        GLib.idle_add(show)
+
+    def update_where(self):
+        mine = hm.in_mouse()
+        info = SETTINGS.get("in_mouse") or {}
+        changed = bool(mine) and self.prof["name"] == info.get("profile") and \
+            (self.prof.get("binds") or {}) != {**(info.get("rest") or {}), **mine}
+        other = bool(mine) and self.prof["name"] != info.get("profile")
+        self.resave.set_visible(changed or other)
+        self.resave.set_title(_("The mouse has the buttons from {}").format(info.get("profile")) if other
+                              else _("Changes not saved in the mouse yet"))
+
+    def set_where(self, key):
+        self._where_busy = True
+        self.where[key].set_active(True)
+        self._where_busy = False
+
+    def on_where(self, c):
+        if getattr(self, "_where_busy", False):
+            return
+        if c.get_active():
+            self.to_mouse()
+        else:
+            self.to_app()
+
+    def job(self, heading, body, work, done, mouse):
+        """A dialog with a progress bar; work(progress) runs beside the window. done(result) -> text to show."""
+        d = Adw.AlertDialog(heading=heading, body=body)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        bar, pct = Gtk.ProgressBar(), Gtk.Label(label="0 %", css_classes=["dim-label", "numeric"])
+        box.append(bar)
+        box.append(pct)
+        d.set_extra_child(box)
+        d.set_can_close(False)
+        d.present(self)
+
+        def step(f):
+            bar.set_fraction(f)
+            pct.set_label(f"{round(f * 100)} %")
+            return False
+
+        def finish(res, err):
+            import hm_onboard as ob
+            d.set_can_close(True)
+            box.set_visible(False)
+            if err is None:
+                d.set_heading(_("Done"))
+                d.set_body(done(res))
+            else:
+                done(None)
+                d.set_heading(_("It didn't work"))
+                if isinstance(err, PermissionError):
+                    d.set_body(_("Hypermouse may not talk to the mouse yet. Unplug it (or its receiver), plug it in again and retry."))
+                elif str(err) == "nothing to save":
+                    d.set_body(_("None of this profile's buttons can be saved in the mouse. Give a button a key, shortcut, click or turbo first."))
+                else:
+                    half = "not put back" in str(err).lower()
+                    d.set_body((_("Some buttons may have changed. Turn the mouse on and choose Put back.") if half
+                                else _("Your mouse works as before.")) + " " +
+                               _("Report it and we'll fix it: you see everything before it is sent."))
+                    d.add_response("report", _("Report a problem"))
+                    d.set_response_appearance("report", Adw.ResponseAppearance.SUGGESTED)
+                    url = FEEDBACK_URL + "?" + urllib.parse.urlencode(
+                        {"title": f"Saving in the mouse: {mouse.name}", "body": ob.report(mouse, f"{type(err).__name__}: {err}")})
+                    if half:
+                        d.add_response("back", _("Put back"))
+
+                    def answer(_d, r):
+                        if r == "report":
+                            Gtk.UriLauncher(uri=url).launch(self, None, None, None)
+                        elif r == "back":
+                            self.to_app(mouse)
+                    d.connect("response", answer)
+            d.add_response("close", _("Close"))
+            return False
+
+        def run():
+            try:
+                res, err = work(lambda f: GLib.idle_add(step, f)), None
+            except Exception as e:
+                res, err = None, e
+            GLib.idle_add(finish, res, err)
+        threading.Thread(target=run, daemon=True).start()
+
+    def to_mouse(self):
+        import copy, hm_onboard as ob
+        if not self.ob_mice:
+            self.set_where("mouse" if hm.in_mouse() else "app")
+            self.toast.add_toast(Adw.Toast(title=_("No mouse with its own memory found")))
+            return
+        info = SETTINGS.get("in_mouse") or {}
+        prof = copy.deepcopy(self.prof)
+        pick = next((m for m in self.ob_mice if m.key == info.get("mouse")), self.ob_mice[0])
+        d = Adw.AlertDialog(heading=_("Save {} in your mouse?").format(prof["name"]),
+                            body=_("Hypermouse first keeps a copy of what is in the mouse, so you can always go back. "
+                                   "Leave the mouse on while it saves.") +
+                            ("" if pick.tested else "\n\n" + _("Beta: not tested on every mouse yet.")))
+        combo = None
+        if len(self.ob_mice) > 1:
+            combo = Gtk.DropDown.new_from_strings([m.name for m in self.ob_mice])
+            combo.set_selected(self.ob_mice.index(pick))
+            combo.set_tooltip_text(_("Choose which mouse to save in"))
+            d.set_extra_child(combo)
+        d.add_response("cancel", _("Cancel"))
+        d.add_response("ok", _("Save to mouse"))
+        d.set_response_appearance("ok", Adw.ResponseAppearance.SUGGESTED)
+
+        def done(res):
+            if res is None:
+                self.set_where("mouse" if hm.in_mouse() else "app")
+                return ""
+            ok, skip = res
+            binds = prof.get("binds") or {}
+            SETTINGS["in_mouse"] = {"mouse": mouse.key, "profile": prof["name"], "binds": {k: binds[k] for k in ok},
+                                    "rest": {k: v for k, v in binds.items() if k not in ok}}
+            self.set_where("mouse")
+            self.persist(None)
+            self.update_where()
+            text = _("{} buttons are saved in the mouse.").format(len(ok))
+            if skip:
+                text += "\n\n" + _("These still need Hypermouse: {}").format(", ".join(
+                    self.rows[k].get_title() if k in self.rows else _("Hypershift") for k in skip))
+            return text
+
+        def answer(dlg, res):
+            nonlocal mouse
+            if dlg.choose_finish(res) != "ok":
+                self.set_where("mouse" if hm.in_mouse() else "app")
+                return
+            mouse = self.ob_mice[combo.get_selected()] if combo else pick
+            self.job(_("Saving in the mouse…"), mouse.name, lambda p: ob.save_to_mouse(mouse, prof, p), done, mouse)
+        mouse = pick
+        d.choose(self, None, answer)
+
+    def to_app(self, mouse=None):
+        import hm_onboard as ob
+        key = (SETTINGS.get("in_mouse") or {}).get("mouse")
+        mouse = mouse or next((m for m in self.ob_mice if m.key == key), None)
+        if mouse is None:
+            self.set_where("mouse")
+            self.toast.add_toast(Adw.Toast(title=_("Connect the mouse first, so it can be put back")))
+            return
+
+        def done(res):
+            if res is None:
+                self.set_where("mouse" if hm.in_mouse() else "app")
+                return ""
+            SETTINGS.pop("in_mouse", None)
+            self.persist(None)
+            self.set_where("app")
+            self.update_where()
+            return _("The mouse is as it was before, and your buttons are in the app again.")
+        self.job(_("Putting the mouse back…"), mouse.name, lambda p: ob.restore(mouse, p), done, mouse)
+
+    def on_save_color(self, *_p):
+        import hm_onboard as ob
+        eff, col = parse_rgb(self.all_ed.value())
+        if not col:
+            self.toast.add_toast(Adw.Toast(title=_("Choose one colour first (Static)")))
+            return
+        lights = list(self.ob_lights)
+        rgb = tuple(int(col[i:i + 2], 16) for i in (1, 3, 5))
+
+        def work(p):
+            bad = None
+            for n, m in enumerate(lights):
+                try:
+                    m.save_color(rgb, lambda f, n=n: p((n + f) / len(lights)))
+                except Exception as e:
+                    ob.log(f"{m.name}: {e}")
+                    bad = bad or e
+            if bad:
+                raise bad
+            return len(lights)
+        self.job(_("Saving the colour…"), ", ".join(m.name for m in lights), work,
+                 lambda r: "" if r is None else _("The colour is stored and stays after sleep and on other computers."), lights[0])
 
     # ---------- hypershift ----------
     def update_layer_ui(self):
