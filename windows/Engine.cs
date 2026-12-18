@@ -174,7 +174,7 @@ static class Intercept {
     static void Loop() {
         var st = new KeyStroke();
         while (running) {
-            int dev = interception_wait_with_timeout(ctx, 250);
+            int dev = interception_wait_with_timeout(ctx, 60000);   // a key press wakes it at once
             if (dev <= 0) continue;
             if (interception_receive(ctx, dev, ref st, 1) <= 0) continue;
             bool handled = false;
@@ -245,13 +245,22 @@ static class Engine {
         t.Start();
         hookProc = MouseHook;
         hook = Native.SetWindowsHookEx(Native.WH_MOUSE_LL, hookProc, Native.GetModuleHandle(null), 0);
-        winProc = (h, e, hwnd, o, c, th, tm) => UpdateForeground(hwnd);
-        winHook = Native.SetWinEventHook(3, 3, IntPtr.Zero, winProc, 0, 0, 0);   // EVENT_SYSTEM_FOREGROUND, out of context
-        UpdateForeground();
-        // safety net: some window switches send no event (or a passing empty window)
-        poll = new System.Threading.Timer(_ => { try { UpdateForeground(); } catch (Exception) { } }, null, 1000, 1000);
+        winProc = (h, e, hwnd, o, c, th, tm) => { UpdateForeground(hwnd); LookAgain(0); };
+        // some switches pass through an empty window first, so a switch is looked at again a moment later; switches
+        // that send no event at all are caught when you press a button (OnSource). In between nothing runs.
+        again = new System.Threading.Timer(_ => {
+            try { UpdateForeground(); } catch (Exception) { }
+            int n = ++looks; if (n < 3) again.Change(n == 1 ? 700 : 2000, System.Threading.Timeout.Infinite);
+        }, null, System.Threading.Timeout.Infinite, System.Threading.Timeout.Infinite);
+        winHook = Native.SetWinEventHook(3, 3, IntPtr.Zero, winProc, 0, 0, 0);       // EVENT_SYSTEM_FOREGROUND, out of context
+        winHook2 = Native.SetWinEventHook(0x17, 0x17, IntPtr.Zero, winProc, 0, 0, 0); // EVENT_SYSTEM_MINIMIZEEND
+        UpdateForeground(); LookAgain(0);
     }
-    static System.Threading.Timer poll;
+    static System.Threading.Timer again;
+    static volatile int looks;
+    static IntPtr winHook2 = IntPtr.Zero;
+    static long seenHwnd;                       // the window ActiveExe was worked out from
+    static void LookAgain(int done) { looks = done; again.Change(200, System.Threading.Timeout.Infinite); }
     public static void Shutdown() {
         ReleaseAll();
         if (hook != IntPtr.Zero) Native.UnhookWindowsHookEx(hook);
@@ -263,6 +272,7 @@ static class Engine {
         if (hwnd == IntPtr.Zero) hwnd = Native.GetForegroundWindow();
         string exe = Native.ExeOf(hwnd);
         if (string.IsNullOrEmpty(exe)) return;   // passing state during a switch – keep the current profile
+        Interlocked.Exchange(ref seenHwnd, hwnd.ToInt64());
         if (exe == ActiveExe) return;
         Dbg.W("foreground " + exe);
         // in Hypermouse's own window the buttons only light up (so you can find them) and do nothing else
@@ -314,6 +324,7 @@ static class Engine {
         if (ButtonSeen != null && down) ButtonSeen(src);
         Dbg.W("source " + src + (down ? " down" : " up") + " enabled " + Enabled + " profile " + (Active != null ? Model.Name(Active) : "-"));
         if (!Enabled) return false;
+        if (down && Native.GetForegroundWindow().ToInt64() != Interlocked.Read(ref seenHwnd)) UpdateForeground();
         Running r;
         lock (gate) {
             if (!down) {

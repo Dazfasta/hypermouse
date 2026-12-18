@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.8
+
+- **Linux: the tray is down from about 56 to 7 MB and sleeps until something happens.** It used to look twice a
+  second which program is in front; now GNOME, KDE Plasma, Hyprland, Sway, Niri and X11 tell it when that changes.
+- **KDE Plasma:** switching profiles no longer needs `kdotool`, and no longer starts a program twice a second
+- Linux: the window stays open when the tray restarts
+- **Windows:** no more look at the active program every second – Windows tells Hypermouse when it changes
+
 ## 1.1.7
 
 - **Welcome guide** the first time you open Hypermouse (Linux, Windows, macOS): three short steps,

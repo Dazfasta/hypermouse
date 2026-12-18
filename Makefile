@@ -13,6 +13,10 @@ install:
 	install -Dm755 src/hypermouse.py $(DESTDIR)$(LIB)/hypermouse.py
 	install -Dm755 src/hm-daemon.py $(DESTDIR)$(LIB)/hm-daemon.py
 	install -Dm755 src/hm-tray.py $(DESTDIR)$(LIB)/hm-tray.py
+	install -Dm644 src/hm_tray_do.py $(DESTDIR)$(LIB)/hm_tray_do.py
+	rm -f $(DESTDIR)$(LIB)/hypermouse-helper-*
+	# the small tray helper; without it the tray runs in Python
+	-sh helper/build.sh $(DESTDIR)$(LIB) 2>/dev/null || { [ "$(PREFIX)" = /usr/local ] && sh helper/fetch.sh $(DESTDIR)$(LIB); }
 	install -Dm755 src/hm-turbo.py $(DESTDIR)$(LIB)/hm-turbo.py
 	install -Dm644 data/io.github.dazfasta.Hypermouse.desktop $(DESTDIR)$(PREFIX)/share/applications/io.github.dazfasta.Hypermouse.desktop
 	install -Dm644 data/io.github.dazfasta.Hypermouse.svg $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/io.github.dazfasta.Hypermouse.svg

@@ -116,7 +116,7 @@ if [[ "$desk" == *gnome* ]] && command -v gnome-extensions >/dev/null; then
     warn "For the tray icon on GNOME, install the 'AppIndicator and KStatusNotifierItem Support' extension."
 fi
 if [[ "$desk" == *kde* ]] && ! command -v kdotool >/dev/null; then
-  warn "Tip for KDE: install kdotool so Hypermouse can list your open windows (optional)."
+  warn "Tip for KDE: install kdotool so you can pick programs from your open windows (optional)."
 fi
 
 say "Done! Log out and in again, then open Hypermouse from your app menu."

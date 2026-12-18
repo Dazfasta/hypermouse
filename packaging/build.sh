@@ -3,7 +3,7 @@
 #   sh packaging/build.sh [OUT] [path/to/xremap]
 # The packages carry their own xremap (the "full" build that works on every desktop), because
 # Ubuntu, Fedora and openSUSE don't ship it. Without a path it is downloaded from xremap's releases.
-# Needs dpkg-deb, rpmbuild, curl, unzip. Used by .github/workflows/packages.yml.
+# Needs dpkg-deb, rpmbuild, curl, unzip, gcc, pkg-config and the glib2 headers. Used by .github/workflows/packages.yml.
 set -e
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 OUT=$(mkdir -p "${1:-$HERE/dist}" && cd "${1:-$HERE/dist}" && pwd)
@@ -31,7 +31,7 @@ CONF
 install -Dm644 /dev/stdin "$R/usr/share/metainfo/$APP.metainfo.xml" < "$HERE/packaging/$APP.metainfo.xml"
 sed -i "s|@VERSION@|$VER|" "$R/usr/share/metainfo/$APP.metainfo.xml"
 find "$R" -name __pycache__ -prune -exec rm -rf {} +
-chmod -R u=rwX,go=rX "$R"; chmod 755 "$R/usr/share/hypermouse/xremap" "$R/usr/bin/hypermouse"
+chmod -R u=rwX,go=rX "$R"; chmod 755 "$R"/usr/share/hypermouse/hypermouse-helper-* "$R/usr/share/hypermouse/xremap" "$R/usr/bin/hypermouse"
 
 SUMMARY="Give every mouse button a new job, per game and per program"
 DESC="Keys, shortcuts, macros, turbo, tap/hold and hypershift on any mouse button. Profiles switch by themselves when you change game or program. Works with any mouse. Comes with xremap."

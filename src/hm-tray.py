@@ -4,7 +4,15 @@
  * notice when a profile becomes active (can be turned off)
  * when you leave a profile's program: stops turbo and resets hypershift."""
 import os, subprocess, sys, time
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+HELPER = os.path.join(HERE, "hypermouse-helper-" + os.uname().machine)
+if os.access(HELPER, os.X_OK):      # the same job in C: a tenth of the memory, and it sleeps until something happens
+    try:
+        if subprocess.run([HELPER, "--check"], stderr=subprocess.DEVNULL).returncode == 0:
+            os.execv(HELPER, [HELPER, HERE])
+    except OSError:
+        pass                        # can't run here: carry on in Python
+sys.path.insert(0, HERE)
 import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gio, GLib, Gtk

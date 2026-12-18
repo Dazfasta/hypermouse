@@ -18,10 +18,10 @@ jobs:
         with:
           ref: ${{ github.event.release.tag_name || inputs.tag }}
       - name: Tools
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq rpm file unzip
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq rpm file unzip gcc pkg-config libglib2.0-dev
       - name: Build
-        run: sh packaging/build.sh dist
+        run: sh packaging/build.sh dist && sh helper/build.sh dist
       - name: Attach to release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name || inputs.tag }}" dist/*.deb dist/*.rpm --clobber
+        run: gh release upload "${{ github.event.release.tag_name || inputs.tag }}" dist/*.deb dist/*.rpm dist/hypermouse-helper-x86_64 --clobber

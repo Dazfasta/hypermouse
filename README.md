@@ -145,7 +145,7 @@ openSUSE Tumbleweed, Arch / Manjaro / EndeavourOS / CachyOS and other up-to-date
 | Desktop | Status | Window detection |
 |---|---|---|
 | GNOME (Wayland) | ✅ tested | xremap GNOME extension (installed for you) |
-| KDE Plasma | 🧪 should work – please report | `kdotool` if installed, otherwise from xremap |
+| KDE Plasma | 🧪 should work – please report | KWin itself (built in) |
 | Hyprland | 🧪 should work – please report | `hyprctl` |
 | Sway / wlroots | 🧪 should work – please report | `swaymsg` |
 | niri | 🧪 should work – please report | `niri msg` |
