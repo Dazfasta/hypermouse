@@ -34,7 +34,7 @@ class FakeRazer:
         elif r[6:8] == b"\x05\x84":
             out[8] = 1
         elif r[6:8] == b"\x02\x8c":
-            out[8:18] = a[:3] + self.mem[a[1]]
+            out[8:18] = a[:2] + (b"\x01" if a[1] == 0x34 else b"\0") + self.mem[a[1]]   # as the real one: wheel left says layer 1
         elif r[6:8] == b"\x02\x0c":
             self.writes += 1
             if self.stop_after is not None and self.writes > self.stop_after:
@@ -56,17 +56,17 @@ def mouse(**kw):
 
 P = {"binds": {"KEY_1": "C-KEY_C", "KEY_2": {"type": "turbo", "key": "KEY_F", "rate": 10}, "KEY_3": {"type": "disable"},
                "BTN_SIDE": {"type": "action", "id": "volup"}, "BTN_EXTRA": {"type": "click", "click": "double"},
-               "KEY_5": {"type": "macro", "steps": ["KEY_A"]}, "KEY_6": "KEY_F14", "XLeftScroll": "KEY_A"}}
+               "KEY_5": {"type": "macro", "steps": ["KEY_A"]}, "KEY_6": "KEY_F14", "XLeftScroll": "KEY_A"}}      # wheel left can't be read safely: left alone
 
 m, f = mouse(noise=True)
 before = dict(f.mem)
 seen = []
 ok, skip = ob.save_to_mouse(m, P, seen.append)
-assert skip == ["KEY_5"] and len(ok) == 7, (ok, skip)
+assert skip == ["KEY_5", "XLeftScroll"] and len(ok) == 6, (ok, skip)
 assert f.mem[0x40].hex() == "02020106000000" == f.mem[0x50].hex()
 assert f.mem[0x41].hex() == "0d040009006400" and f.mem[0x42][0] == 0 and f.mem[0x04].hex() == "0a0200e9000000"
 assert f.mem[0x05].hex() == "0b010100000000" and f.mem[0x45].hex() == "02020069000000" and f.mem[0x44] == before[0x44]
-assert f.mem[0x34].hex() == "02020004000000" and f.mem[1] == before[1]
+assert f.mem[0x34] == before[0x34] and f.mem[1] == before[1]
 assert seen == sorted(seen) and seen[-1] == 1
 # same again: nothing to write. Changing one binding puts the dropped button back
 n = f.writes

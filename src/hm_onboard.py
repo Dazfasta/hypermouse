@@ -131,10 +131,13 @@ class RazerMouse:
             port.close()
 
     def _read(self, port, b):
-        a = self._cmd(port, 0x8c, 10, (self.slot, b, 0), echo=3)
-        if a is None or a[4] > 5:
-            return None
-        return a[3:10].hex()
+        ask = (self.slot, b, 0)
+        a = self._cmd(port, 0x8c, 10, ask, echo=3, tries=4)
+        if a is None:
+            # some buttons answer with another layer than the one asked for (Naga V2 Pro: wheel left): never touch those
+            a = self._cmd(port, 0x8c, 10, ask, echo=2)
+            return "unknown " + a[2:10].hex() if a else None
+        return a[3:10].hex() if a[4] <= 5 else "unknown " + a[2:10].hex()
 
     def read(self, progress=lambda f: None):
         """-> {button id: raw action}"""
@@ -167,6 +170,8 @@ class RazerMouse:
 
     def sends(self, raw):
         """raw action -> the key/button Hypermouse sees, or None"""
+        if raw.startswith("unknown"):
+            return None
         b = bytes.fromhex(raw)
         if b[0] == 2 and not b[2]:
             return USB_KEY.get(b[3])
@@ -207,7 +212,7 @@ class RazerMouse:
                 self._cmd(port, 0x0c, 10, (slot, i, 0) + tuple(act), echo=2)
                 got = self._read(port, i)
                 size = 2 + act[1]
-                if got is None or bytes.fromhex(got)[:size] != act[:size]:
+                if got is None or got.startswith("unknown") or bytes.fromhex(got)[:size] != act[:size]:
                     log(f"button {b}: wrote {raw}, mouse says {got}")
                     bad.append(b)
                 progress((n + 1) / len(changes))
@@ -403,6 +408,7 @@ def plan(mouse, state, profile):
         ids = [b for b, r in state["buttons"].items() if mouse.sends(r) == src]
         if not ids and mouse.place(src) in state["buttons"]:
             ids = [mouse.place(src)]
+        ids = [b for b in ids if not state["buttons"][b].startswith("unknown")]     # could not be put back
         if raw is None or not ids:
             skip.append(src)
             continue

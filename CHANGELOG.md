@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0
+
+- **Linux: save your buttons in the mouse itself (beta).** Choose **In the app** or **In the mouse** under "Where your
+  buttons are saved". In the mouse they work on any computer, also without Hypermouse.
+  - Razer mice with on-board memory, and the mice libratbag knows (many from Logitech, SteelSeries, ASUS, Roccat, Glorious …)
+  - Plain keys, shortcuts, media keys, clicks and turbo fit in the mouse. Macros, text, programs and Hypershift stay in the
+    app – Hypermouse tells you which ones.
+  - The mouse is read and copied to your computer before anything is written, every button is checked afterwards, and
+    **Put back** restores it as it was.
+- **Keep this colour in the device (beta)** for Razer mice and mouse mats: no program has to set it after every start
+- **Report a problem** fills in what the mouse answered, so a model that doesn't work yet can be fixed
+
 ## 1.1.9
 
 - Linux (GNOME): the profile could go missing when a program opened with no other window in front – fixed
