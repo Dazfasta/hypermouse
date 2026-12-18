@@ -347,3 +347,11 @@ Zainstaluj
 Instaluje rozszerzenie xremap dla GNOME z extensions.gnome.org.
 Gotowe – wyloguj się i zaloguj ponownie, aby GNOME wczytał rozszerzenie.
 Nie udało się. Spróbuj później.
+Witaj w Hypermouse
+Naciśnij raz każdy przycisk myszy i przewiń – każdy się podświetli i dostanie własny wiersz.
+Kliknij przypisanie przycisku, aby dać mu nowe zadanie: klawisz, skrót, makro, turbo i nie tylko.
+Inne przyciski w każdej grze? Utwórz profil i dodaj grę w Programach.
+Rozumiem
+Ukrywa ten przewodnik. Twoje przyciski zostają bez zmian.
+Znaleziono dotąd {} przycisków
+Nie znaleziono jeszcze przycisków – naciśnij jeden!

@@ -347,6 +347,22 @@ struct ButtonsPage: View {
             ScrollViewReader { proxy in
                 Form {
                     PermissionBanner()
+                    // first start: a short guide (new users only – someone with bindings already knows the app)
+                    if !(Model.settings["welcomed"] as? Bool ?? false) &&
+                        !Model.profiles.contains(where: { !((($0["binds"] as? Dict) ?? [:]).isEmpty) }) {
+                        Section(T("Welcome to Hypermouse")) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("1.  " + T("Press every button on your mouse once, and scroll – each one lights up and gets its own row."))
+                                Text("2.  " + T("Click a button's binding to give it a new job: a key, a shortcut, a macro, turbo and more."))
+                                Text("3.  " + T("Want different buttons per game? Make a profile and add the game under Programs."))
+                                HStack {
+                                    Spacer()
+                                    Button(T("Got it")) { Model.settings["welcomed"] = true; st.saveQuiet() }
+                                        .buttonStyle(.borderedProminent).help(T("Hides this guide. Your buttons stay as they are."))
+                                }
+                            }.padding(.vertical, 4)
+                        }
+                    }
                     if hs != nil && Model.setB("advanced") {
                         Section(T("Layer")) {
                             Picker("", selection: $st.shiftLayer) {

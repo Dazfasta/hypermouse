@@ -1,6 +1,6 @@
 name: macOS build
 # Builds Hypermouse.app (Apple silicon + Intel) on GitHub's Macs and attaches it to the release.
-# Started by hand only (GitHub's Mac runners never picked up our jobs; the Mac zip is built on a Mac).
+# Started by hand. Runs on Intel Macs – the Apple-silicon ones were always full (jobs never started).
 on:
   workflow_dispatch:
     inputs:
@@ -11,7 +11,7 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel    # Intel Macs: no queue; swiftc still builds the Apple-silicon half
     steps:
       - uses: actions/checkout@v4
         with:

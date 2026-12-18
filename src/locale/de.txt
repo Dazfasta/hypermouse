@@ -347,3 +347,11 @@ Installieren
 Installiert die xremap-Erweiterung für GNOME von extensions.gnome.org.
 Fertig – melde dich ab und wieder an, damit GNOME die Erweiterung lädt.
 Das hat nicht geklappt. Versuch es später noch einmal.
+Willkommen bei Hypermouse
+Drück jede Taste deiner Maus einmal und scrolle – jede leuchtet auf und bekommt eine eigene Zeile.
+Klick auf die Belegung einer Taste, um ihr eine neue Aufgabe zu geben: eine Taste, ein Kürzel, ein Makro, Turbo und mehr.
+Andere Tasten pro Spiel? Erstelle ein Profil und füge das Spiel unter Programme hinzu.
+Verstanden
+Blendet diese Anleitung aus. Deine Tasten bleiben, wie sie sind.
+Bisher {} Tasten gefunden
+Noch keine Tasten gefunden – drück eine!

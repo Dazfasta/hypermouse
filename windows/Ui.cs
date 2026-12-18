@@ -361,6 +361,20 @@ class MainForm : Form {
         } else shiftLayer = false;
         string layer = shiftLayer ? "binds_shift" : "binds";
 
+        // first start: a short guide (new users only – someone with bindings already knows the app)
+        bool anyBind = Model.Profiles.Any(o => (J.D(J.Get(J.D(o), "binds")) ?? new Dictionary<string, object>()).Values.Any(v => v != null));
+        if (!J.B(Model.Setting("welcomed"), false) && !anyBind) {
+            Heading(Tr.T("Welcome to Hypermouse"));
+            Desc("1.  " + Tr.T("Press every button on your mouse once, and scroll – each one lights up and gets its own row.") + "\n" +
+                 "2.  " + Tr.T("Click a button's binding to give it a new job: a key, a shortcut, a macro, turbo and more.") + "\n" +
+                 "3.  " + Tr.T("Want different buttons per game? Make a profile and add the game under Programs."));
+            var got = Th.Button(Tr.T("Got it"), true);
+            tip.SetToolTip(got, Tr.T("Hides this guide. Your buttons stay as they are."));
+            got.Click += (s, e) => { Model.Settings["welcomed"] = true; SaveQuiet(); Rebuild(); };
+            page.Controls.Add(got);
+            Gap();
+        }
+
         var reset = Th.Button(Tr.T("Reset all"), false); reset.ForeColor = Th.Danger;
         reset.Click += (s, e) => {
             string q = shiftLayer ? Tr.F("Reset all bindings in {} (hypershift layer)?", Model.Name(p)) : Tr.F("Reset all bindings in {}?", Model.Name(p));
@@ -422,6 +436,7 @@ class MainForm : Form {
         return l;
     }
     readonly Dictionary<Row, System.Windows.Forms.Timer> fades = new Dictionary<Row, System.Windows.Forms.Timer>();
+    readonly ToolTip tip = new ToolTip();
     void Flash(string src) {
         if (!Model.Fixed(src) && !SeenKeys().Contains(src)) {   // a new button the mouse sends as a key
             var l = SeenKeys(); l.Add(src); Model.Settings["seen_keys"] = l.Cast<object>().ToList(); SaveQuiet();

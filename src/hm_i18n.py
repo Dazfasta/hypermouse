@@ -266,6 +266,14 @@ SV = {
     'Installs the xremap GNOME extension from extensions.gnome.org.': 'Installerar xremap-tillägget för GNOME från extensions.gnome.org.',
     'Done – log out and in again so GNOME loads the extension.': 'Klart – logga ut och in igen så att GNOME laddar tillägget.',
     "That didn't work. Try again later.": 'Det gick inte. Försök igen senare.',
+    'Welcome to Hypermouse': 'Välkommen till Hypermouse',
+    'Press every button on your mouse once, and scroll – each one lights up and gets its own row.': 'Tryck på varje knapp på musen en gång, och scrolla – varje knapp lyser upp och får en egen rad.',
+    "Click a button's binding to give it a new job: a key, a shortcut, a macro, turbo and more.": 'Klicka på en knapps funktion för att ge den ett nytt jobb: en tangent, ett kortkommando, ett makro, turbo med mera.',
+    'Want different buttons per game? Make a profile and add the game under Programs.': 'Vill du ha olika knappar i varje spel? Gör en profil och lägg till spelet under Program.',
+    'Got it': 'Uppfattat',
+    'Hides this guide. Your buttons stay as they are.': 'Döljer guiden. Dina knappar blir kvar som de är.',
+    'Found {} buttons so far': 'Hittat {} knappar hittills',
+    'No buttons found yet – press one!': 'Inga knappar hittade än – tryck på en!',
 }
 KEYS = list(SV)  # the English texts, in the order used by the files in locale/
 LOCALE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "locale")

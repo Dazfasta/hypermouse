@@ -934,6 +934,27 @@ class Win(Adw.ApplicationWindow):
         threading.Thread(target=watch_motion, args=(self.on_mouse_seen, self.stop_motion), daemon=True).start()
         self.connect("close-request", lambda *_: self.stop_motion.set() or False)
 
+        # --- välkomst (första gången) ---
+        self.welcome = Adw.PreferencesGroup(title=_("Welcome to Hypermouse"))
+        wbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=4)
+        for i, t in enumerate((_("Press every button on your mouse once, and scroll – each one lights up and gets its own row."),
+                               _("Click a button's binding to give it a new job: a key, a shortcut, a macro, turbo and more."),
+                               _("Want different buttons per game? Make a profile and add the game under Programs.")), 1):
+            wbox.append(Gtk.Label(label=f"{i}.  {t}", xalign=0, wrap=True))
+        wfoot = Gtk.Box(spacing=12, margin_top=6)
+        self.welcome_count = Gtk.Label(xalign=0, hexpand=True, css_classes=["dim-label"])
+        wfoot.append(self.welcome_count)
+        got = Gtk.Button(label=_("Got it"), css_classes=["suggested-action", "pill"],
+                         tooltip_text=_("Hides this guide. Your buttons stay as they are."))
+        got.connect("clicked", self.on_welcome_done)
+        wfoot.append(got)
+        wbox.append(wfoot)
+        self.welcome.add(wbox)
+        # new users only: someone who already has bindings knows the app
+        self.welcome.set_visible(not SETTINGS.get("welcomed") and
+                                 not any(v for pr in self.profiles for v in (pr.get("binds") or {}).values()))
+        page.add(self.welcome)
+
         # --- lager (normalt / hypershift) ---
         self.layer_grp = Adw.PreferencesGroup(title=_("Layer"))
         lbox = Gtk.Box(css_classes=["linked"], homogeneous=True, margin_top=2)
@@ -1336,7 +1357,17 @@ class Win(Adw.ApplicationWindow):
         self.extra_grp.set_visible(any(self.rows[k].get_visible() for k, _ in EXTRA))
         self.other_grp.set_visible(any(row.get_visible() for k, row in self.rows.items() if k not in ALL))
         self.no_btn.set_visible(not self.side_grp.get_visible() and not self.extra_grp.get_visible()
-                                and not self.other_grp.get_visible())
+                                and not self.other_grp.get_visible()
+                                and not (hasattr(self, "welcome") and self.welcome.get_visible()))
+        if hasattr(self, "welcome_count"):
+            n = sum(1 for row in self.rows.values() if row.get_visible())
+            self.welcome_count.set_label(_("Found {} buttons so far").format(n) if n else
+                                         _("No buttons found yet – press one!"))
+
+    def on_welcome_done(self, *_a):
+        SETTINGS["welcomed"] = True
+        self.welcome.set_visible(False)
+        self.persist(None)
 
     def refresh_resets(self):
         for k, rs in self.resets.items():

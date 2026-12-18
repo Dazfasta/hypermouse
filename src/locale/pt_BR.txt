@@ -347,3 +347,11 @@ Instalar
 Instala a extensão xremap do GNOME a partir de extensions.gnome.org.
 Pronto – saia e entre de novo para o GNOME carregar a extensão.
 Não deu certo. Tente mais tarde.
+Bem-vindo ao Hypermouse
+Pressione cada botão do mouse uma vez e role – cada um acende e ganha sua própria linha.
+Clique na função de um botão para dar a ele um novo trabalho: uma tecla, um atalho, uma macro, turbo e mais.
+Quer botões diferentes em cada jogo? Crie um perfil e adicione o jogo em Programas.
+Entendi
+Oculta este guia. Seus botões ficam como estão.
+{} botões encontrados até agora
+Nenhum botão encontrado ainda – pressione um!
