@@ -7,6 +7,7 @@
   - Razer mice with on-board memory, and the mice libratbag knows (many from Logitech, SteelSeries, ASUS, Roccat, Glorious …)
   - Plain keys, shortcuts, media keys, clicks and turbo fit in the mouse. Macros, text, programs and Hypershift stay in the
     app – Hypermouse tells you which ones.
+  - Confirmed on a real Razer Naga V2 Pro. Other models are beta: tell us how it went.
   - The mouse is read and copied to your computer before anything is written, every button is checked afterwards, and
     **Put back** restores it as it was.
 - **Keep this colour in the device (beta)** for Razer mice and mouse mats: no program has to set it after every start

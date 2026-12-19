@@ -91,7 +91,7 @@ class Hidraw:
 
 class RazerMouse:
     brand = "Razer"
-    TESTED = set()          # product ids where saving is confirmed on a real mouse
+    TESTED = {0x00a8}       # Naga V2 Pro. Product ids where saving is confirmed on a real mouse
     SIDE = 0x40             # first side button; 12 in a row
     PLACE = {"BTN_MIDDLE": 3, "BTN_SIDE": 4, "BTN_EXTRA": 5, "XUpScroll": 9, "XDownScroll": 10,
              "XLeftScroll": 0x34, "XRightScroll": 0x35}
