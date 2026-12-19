@@ -778,7 +778,7 @@ class FeedbackForm : Form {
         BackColor = Th.Bg; ForeColor = Th.Fg; Font = Th.Base; KeyPreview = true;
         HandleCreated += (s, e) => Th.TitleBar(this);
         const int W = 460, M = 22;
-        int build = Environment.OSVersion.Version.Build;
+        int build; int.TryParse(Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuildNumber", "0") as string, out build);
         string info = "Hypermouse " + Model.Version + " · Windows " + (build >= 22000 ? "11" : "10") + " (" + build + ")";
         var ask = new Label { Text = Tr.T("What is good, what is wrong, or what do you miss?"), AutoSize = true, MaximumSize = new Size(W - 2 * M, 0), Location = new Point(M, 18) };
         var text = new TextBox { Multiline = true, AcceptsReturn = true, MaxLength = 5000, Bounds = new Rectangle(M, 62, W - 2 * M, 130) };
