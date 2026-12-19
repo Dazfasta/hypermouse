@@ -531,6 +531,10 @@ class MainForm : Form {
         };
         AddRow(Tr.T("Emergency stop shortcut"), Tr.T("Turns all mouse bindings off and on")).Add(sk);
         UpdateRow(Tr.F("Version {}", Model.Version), false);
+        var don = Th.Button("❤  " + Tr.T("Donate"), false);
+        new ToolTip().SetToolTip(don, "ko-fi.com/dazfasta");
+        don.Click += (s, e) => { try { Process.Start("https://ko-fi.com/dazfasta"); } catch { } };
+        AddRow(Tr.T("Donate"), Tr.T("Hypermouse is free – a small gift keeps it going")).Add(don);
 
         Heading(Tr.T("Mice"));
         if (Intercept.Status == "ok") {

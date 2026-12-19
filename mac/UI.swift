@@ -709,6 +709,9 @@ struct SettingsPage: View {
                     Text(Tr.f("Version {}", Model.version))
                     Text(st.checking ? T("Checking…") : st.newVer != nil ? Tr.f("Hypermouse {} is available", st.newVer!) : T("Up to date")).font(.caption).foregroundStyle(.secondary)
                 } }
+                LabeledContent {
+                    Button("❤ " + T("Donate")) { NSWorkspace.shared.open(URL(string: "https://ko-fi.com/dazfasta")!) }.help("ko-fi.com/dazfasta")
+                } label: { VStack(alignment: .leading) { Text(T("Donate")); Text(T("Hypermouse is free – a small gift keeps it going")).font(.caption).foregroundStyle(.secondary) } }
             }.toggleStyle(.switch)
             Section(T("Permissions")) {
                 perm(T("Accessibility"), T("Needed for all mouse buttons"), st.trusted) { Perm.openAccessibility() }
