@@ -11,6 +11,8 @@
     **Put back** restores it as it was.
 - **Keep this colour in the device (beta)** for Razer mice and mouse mats: no program has to set it after every start
 - **Report a problem** fills in what the mouse answered, so a model that doesn't work yet can be fixed
+- **Feedback inside the app** (Linux, Windows, macOS): write what is good, wrong or missing and press Send. No account needed
+- **Donate:** Hypermouse is free. If you want to give something back, there is a Donate row in Settings.
 
 ## 1.1.9
 

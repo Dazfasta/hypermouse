@@ -390,3 +390,9 @@ El color está guardado y se mantiene tras la suspensión y en otros ordenadores
 Guardar este color en el dispositivo (beta)
 Se guarda en tu ratón y alfombrilla Razer, para que no vuelva al arcoíris tras la suspensión
 Guarda el color en la memoria del dispositivo
+¿Qué está bien, qué falla o qué echas de menos?
+Correo o Discord, si quieres respuesta (opcional)
+También se envía: {}
+Enviar
+¡Gracias! Tu comentario se ha enviado
+No se pudo enviar: revisa internet

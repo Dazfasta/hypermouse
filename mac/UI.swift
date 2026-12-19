@@ -150,6 +150,7 @@ final class BindSheetState: ObservableObject {
 
 final class SettingsPageState: ObservableObject {
     @Published var capturingStop = false
+    @Published var feedback = false
 }
 
 
@@ -670,6 +671,53 @@ struct BindSheet: View {
     }
 }
 
+final class FeedbackState: ObservableObject {
+    @Published var text = ""; @Published var who = ""; @Published var busy = false; @Published var failed = false
+}
+
+/// Write and send, right here - no account needed. Everything that is sent along is shown in the window.
+struct FeedbackSheet: View {
+    static let url = "https://docs.google.com/forms/d/e/1FAIpQLSe7X_HzXuIap6lzgyjodCYf02c7m1qS-5pnpk7knbPGpCjZXg/formResponse"
+    static let fields = ["entry.508560297", "entry.200887520", "entry.988882601"]
+    @StateObject private var s = FeedbackState()
+    @Environment(\.dismiss) private var dismiss
+    var info: String {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        return "Hypermouse \(Model.version) · macOS \(v.majorVersion).\(v.minorVersion)"
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(T("Send feedback")).font(.headline)
+            Text(T("What is good, what is wrong, or what do you miss?"))
+            TextEditor(text: $s.text).font(.body).frame(height: 130).overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.3)))
+            TextField(T("Email or Discord, if you want an answer (optional)"), text: $s.who).textFieldStyle(.roundedBorder)
+            Text(Tr.f("Also sent: {}", info)).font(.caption).foregroundStyle(.secondary)
+            if s.failed { Text(T("Couldn't send – check your internet connection")).foregroundStyle(.red) }
+            HStack {
+                Spacer()
+                Button(T("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(T("Send")) { send() }.buttonStyle(.borderedProminent)
+                    .disabled(s.busy || s.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }.padding(20).frame(width: 460)
+    }
+    func send() {
+        s.busy = true; s.failed = false
+        var ok = CharacterSet.alphanumerics; ok.insert(charactersIn: "-._~")
+        let parts = [String(s.text.prefix(5000)), String(s.who.prefix(200)), info]
+        var r = URLRequest(url: URL(string: Self.url)!, timeoutInterval: 20)
+        r.httpMethod = "POST"; r.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        r.httpBody = zip(Self.fields, parts).map { $0.0 + "=" + ($0.1.addingPercentEncoding(withAllowedCharacters: ok) ?? "") }.joined(separator: "&").data(using: .utf8)
+        URLSession.shared.dataTask(with: r) { _, resp, _ in
+            let sent = (resp as? HTTPURLResponse)?.statusCode == 200
+            DispatchQueue.main.async {
+                s.busy = false; s.failed = !sent
+                if sent { dismiss(); AppState.shared.show(T("Thank you! Your feedback has been sent")) }
+            }
+        }.resume()
+    }
+}
+
 struct SettingsPage: View {
     @StateObject private var s = SettingsPageState()
     @ObservedObject var st = AppState.shared
@@ -709,6 +757,10 @@ struct SettingsPage: View {
                     Text(Tr.f("Version {}", Model.version))
                     Text(st.checking ? T("Checking…") : st.newVer != nil ? Tr.f("Hypermouse {} is available", st.newVer!) : T("Up to date")).font(.caption).foregroundStyle(.secondary)
                 } }
+                LabeledContent {
+                    Button(T("Send feedback")) { s.feedback = true }.help(T("Tell us what's missing or what didn't work"))
+                } label: { VStack(alignment: .leading) { Text(T("Help make Hypermouse better")); Text(T("Tell us what's missing or what didn't work")).font(.caption).foregroundStyle(.secondary) } }
+                .sheet(isPresented: $s.feedback) { FeedbackSheet() }
                 LabeledContent {
                     Button("❤ " + T("Donate")) { NSWorkspace.shared.open(URL(string: "https://ko-fi.com/dazfasta")!) }.help("ko-fi.com/dazfasta")
                 } label: { VStack(alignment: .leading) { Text(T("Donate")); Text(T("Hypermouse is free – a small gift keeps it going")).font(.caption).foregroundStyle(.secondary) } }

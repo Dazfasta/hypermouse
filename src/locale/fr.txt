@@ -390,3 +390,9 @@ La couleur est enregistrée et reste après la veille et sur d’autres ordinate
 Garder cette couleur dans l’appareil (bêta)
 Enregistrée dans la souris et le tapis Razer, pour éviter l’arc-en-ciel après la veille
 Enregistre la couleur dans la mémoire de l’appareil
+Qu’est-ce qui va, qu’est-ce qui ne va pas, que manque-t-il ?
+E-mail ou Discord, pour une réponse (facultatif)
+Envoyé aussi : {}
+Envoyer
+Merci ! Votre avis a été envoyé
+Envoi impossible – vérifiez internet

@@ -390,3 +390,9 @@ Kolor jest zapisany i pozostanie po uśpieniu oraz na innych komputerach.
 Zachowaj kolor w urządzeniu (beta)
 Zapisywany w myszy i podkładce Razer, by po uśpieniu nie wracała tęcza
 Zapisuje kolor w pamięci urządzenia
+Co jest dobre, co nie działa, czego brakuje?
+E-mail lub Discord, jeśli chcesz odpowiedzi (opcjonalnie)
+Wysyłane także: {}
+Wyślij
+Dziękujemy! Opinia została wysłana
+Nie udało się wysłać – sprawdź internet

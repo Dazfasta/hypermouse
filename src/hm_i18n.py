@@ -309,6 +309,12 @@ SV = {
     'Keep this colour in the device (beta)': 'Spara färgen i enheten (beta)',
     "Stored in your Razer mouse and mat, so it doesn't turn into a rainbow after sleep": 'Sparas i din Razer-mus och musmatta, så att den inte blir regnbåge efter sömn',
     "Stores the colour in the device's own memory": 'Sparar färgen i enhetens eget minne',
+    'What is good, what is wrong, or what do you miss?': 'Vad är bra, vad är fel, eller vad saknar du?',
+    'Email or Discord, if you want an answer (optional)': 'Mejl eller Discord, om du vill ha svar (frivilligt)',
+    'Also sent: {}': 'Skickas med: {}',
+    'Send': 'Skicka',
+    'Thank you! Your feedback has been sent': 'Tack! Din feedback är skickad',
+    "Couldn't send – check your internet connection": 'Kunde inte skicka – kolla internet',
 }
 KEYS = list(SV)  # the English texts, in the order used by the files in locale/
 LOCALE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "locale")

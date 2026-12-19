@@ -3,7 +3,7 @@
 
 Each profile = its own bindings + the programs it applies to (or every program).
 Everywhere else the buttons work as usual."""
-import json, os, re, shutil, subprocess, sys, threading, time, urllib.parse
+import json, os, re, shutil, subprocess, sys, threading, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hm_common import *          # noqa: F401,F403  (paths, settings, save/load, windows)
 import hm_common as hm
@@ -25,7 +25,7 @@ os.environ.setdefault("GSK_RENDERER", "cairo")
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gtk, Adw, Gdk, GLib, Gio
+from gi.repository import Gtk, Adw, Gdk, GLib, Gio, Pango
 import evdev
 import evdev.ecodes as ec
 
@@ -37,7 +37,8 @@ HIDE = {APP_ID, "com.rastersoft.ding", "gnome-shell", ""}   # never suggested as
 KB_SCHEMA = "org.gnome.settings-daemon.plugins.media-keys"
 STOP_PATH = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/hypermouse-toggle/"
 STOP_KEY = "<Control><Alt>End"
-FEEDBACK_URL = "https://github.com/Dazfasta/hypermouse/issues/new"
+FEEDBACK_URL = "https://docs.google.com/forms/d/e/1FAIpQLSe7X_HzXuIap6lzgyjodCYf02c7m1qS-5pnpk7knbPGpCjZXg/formResponse"   # the shared inbox
+FEEDBACK_FIELDS = ('entry.508560297', 'entry.200887520', 'entry.988882601')     # text, contact, app + system
 DONATE_URL = "https://ko-fi.com/dazfasta"          # GitHub Sponsors / Ko-fi – the Donate button appears when this is set
 
 
@@ -375,6 +376,81 @@ def key_from_event(keycode, state):
     if state & Gdk.ModifierType.ALT_MASK: mods.append("Alt")
     if state & Gdk.ModifierType.SUPER_MASK: mods.append("Super")
     return "-".join(mods + [name]), name
+
+
+def send_feedback(text, contact, info):
+    """Posts the text to the inbox. Raises if it didn't get through."""
+    import urllib.parse, urllib.request
+    data = urllib.parse.urlencode(dict(zip(FEEDBACK_FIELDS, (text, contact, info)))).encode()
+    with urllib.request.urlopen(urllib.request.Request(FEEDBACK_URL, data, {"User-Agent": "Hypermouse"}), timeout=20) as r:
+        if r.status != 200:
+            raise OSError(r.status)
+
+
+def feedback_dialog(parent, title, extra="", sent=None):
+    """Write and send, right here - no account needed. Everything that is sent along is shown in the window."""
+    try:
+        with open("/etc/os-release") as f:
+            name = next(x.split("=", 1)[1].strip().strip('"') for x in f if x.startswith("PRETTY_NAME="))
+    except (OSError, StopIteration):
+        name = "Linux"
+    info = f"Hypermouse {VERSION} · {name} · {os.environ.get('XDG_CURRENT_DESKTOP', '?')}"
+    d = Adw.Dialog(title=title, content_width=460)
+    tv = Adw.ToolbarView()
+    tv.add_top_bar(Adw.HeaderBar())
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_start=18, margin_end=18, margin_top=6, margin_bottom=18)
+    box.append(Gtk.Label(label=_("What is good, what is wrong, or what do you miss?"), wrap=True, xalign=0))
+    text = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, top_margin=10, bottom_margin=10, left_margin=10, right_margin=10,
+                        accepts_tab=False)
+    box.append(Gtk.ScrolledWindow(child=text, height_request=130, css_classes=["card"], overflow=Gtk.Overflow.HIDDEN))
+    contact = Gtk.Entry(placeholder_text=_("Email or Discord, if you want an answer (optional)"))
+    box.append(contact)
+    box.append(Gtk.Label(label=_("Also sent: {}").format(info), wrap=True, xalign=0, css_classes=["dim-label", "caption"]))
+    if extra:
+        more = Gtk.Label(label=extra, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, yalign=0, selectable=True,
+                         focusable=False, css_classes=["dim-label", "caption"], margin_start=10, margin_end=10, margin_top=8,
+                         margin_bottom=8)
+        box.append(Gtk.ScrolledWindow(child=more, height_request=120, hscrollbar_policy=Gtk.PolicyType.NEVER, css_classes=["card"]))
+    err = Gtk.Label(wrap=True, xalign=0, css_classes=["error"], visible=False)
+    box.append(err)
+    send = Gtk.Button(label=_("Send"), css_classes=["suggested-action", "pill"], halign=Gtk.Align.CENTER, sensitive=False)
+    box.append(send)
+    tv.set_content(box)
+    d.set_child(tv)
+    buf = text.get_buffer()
+
+    def written():
+        return buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False).strip()
+    buf.connect("changed", lambda *_a: send.set_sensitive(bool(written())))
+
+    def done(ok):
+        if ok:
+            d.close()
+            if sent:
+                sent(_("Thank you! Your feedback has been sent"))
+        else:
+            err.set_label(_("Couldn't send – check your internet connection"))
+            err.set_visible(True)
+            send.set_sensitive(True)
+        return False
+
+    def go(_b):
+        send.set_sensitive(False)
+        err.set_visible(False)
+        msg, who = written()[:5000] + ("\n\n" + extra if extra else ""), contact.get_text().strip()[:200]
+
+        def work():
+            try:
+                send_feedback(msg, who, info)
+                ok = True
+            except Exception:
+                ok = False
+            GLib.idle_add(done, ok)
+        threading.Thread(target=work, daemon=True).start()
+    send.connect("clicked", go)
+    d.present(parent)
+    text.grab_focus()
+    return d
 
 
 class LightingRows:
@@ -1153,8 +1229,12 @@ class Win(Adw.ApplicationWindow):
         for icon, title, sub, url in links:
             row = Adw.ActionRow(title=title, subtitle=sub, activatable=True, tooltip_text=sub)
             row.add_prefix(Gtk.Image(icon_name=icon))
-            row.add_suffix(Gtk.Image(icon_name="insert-link-symbolic"))
-            row.connect("activated", lambda _r, u=url: Gtk.UriLauncher(uri=u).launch(self, None, None, None))
+            if url == FEEDBACK_URL:
+                row.connect("activated", lambda _r: feedback_dialog(
+                    self, _("Send feedback"), sent=lambda m: self.toast.add_toast(Adw.Toast(title=m, timeout=4))))
+            else:
+                row.add_suffix(Gtk.Image(icon_name="insert-link-symbolic"))
+                row.connect("activated", lambda _r, u=url: Gtk.UriLauncher(uri=u).launch(self, None, None, None))
             about.add(row)
         if self.dpi_devs:
             ngrp = Adw.PreferencesGroup(title=_("Normal mouse speed"))
@@ -1823,14 +1903,14 @@ class Win(Adw.ApplicationWindow):
                                _("Report it and we'll fix it: you see everything before it is sent."))
                     d.add_response("report", _("Report a problem"))
                     d.set_response_appearance("report", Adw.ResponseAppearance.SUGGESTED)
-                    url = FEEDBACK_URL + "?" + urllib.parse.urlencode(
-                        {"title": f"Saving in the mouse: {mouse.name}", "body": ob.report(mouse, f"{type(err).__name__}: {err}")})
+                    extra = f"Saving in the mouse: {mouse.name}\n" + ob.report(mouse, f"{type(err).__name__}: {err}")
                     if half:
                         d.add_response("back", _("Put back"))
 
                     def answer(_d, r):
                         if r == "report":
-                            Gtk.UriLauncher(uri=url).launch(self, None, None, None)
+                            feedback_dialog(self, _("Report a problem"), extra,
+                                            lambda m: self.toast.add_toast(Adw.Toast(title=m, timeout=4)))
                         elif r == "back":
                             self.to_app(mouse)
                     d.connect("response", answer)

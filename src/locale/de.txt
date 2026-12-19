@@ -390,3 +390,9 @@ Die Farbe ist gespeichert und bleibt nach dem Ruhezustand und an anderen Compute
 Farbe im Gerät behalten (Beta)
 Wird in Razer-Maus und -Matte gespeichert, damit nach dem Ruhezustand kein Regenbogen kommt
 Speichert die Farbe im Gerätespeicher
+Was ist gut, was stimmt nicht oder was fehlt dir?
+E-Mail oder Discord, wenn du eine Antwort möchtest (optional)
+Wird mitgesendet: {}
+Senden
+Danke! Dein Feedback wurde gesendet
+Senden fehlgeschlagen – Internet prüfen

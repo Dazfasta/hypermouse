@@ -534,6 +534,10 @@ class MainForm : Form {
         var don = Th.Button("❤  " + Tr.T("Donate"), false);
         new ToolTip().SetToolTip(don, "ko-fi.com/dazfasta");
         don.Click += (s, e) => { try { Process.Start("https://ko-fi.com/dazfasta"); } catch { } };
+        var fb = Th.Button(Tr.T("Send feedback"), false);
+        new ToolTip().SetToolTip(fb, Tr.T("Tell us what's missing or what didn't work"));
+        fb.Click += (s, e) => { using (var f = new FeedbackForm()) f.ShowDialog(this); };
+        AddRow(Tr.T("Help make Hypermouse better"), Tr.T("Tell us what's missing or what didn't work")).Add(fb);
         AddRow(Tr.T("Donate"), Tr.T("Hypermouse is free – a small gift keeps it going")).Add(don);
 
         Heading(Tr.T("Mice"));
@@ -764,6 +768,53 @@ static class InputBox {
 }
 
 // Captures one key combination (scan codes, so it is the same physical key on every layout).
+// Write and send, right here - no account needed. Everything that is sent along is shown in the window.
+class FeedbackForm : Form {
+    const string Url = "https://docs.google.com/forms/d/e/1FAIpQLSe7X_HzXuIap6lzgyjodCYf02c7m1qS-5pnpk7knbPGpCjZXg/formResponse";
+    static readonly string[] Fields = { "entry.508560297", "entry.200887520", "entry.988882601" };
+    public FeedbackForm() {
+        Text = Tr.T("Send feedback"); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false;
+        StartPosition = FormStartPosition.CenterParent; AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
+        BackColor = Th.Bg; ForeColor = Th.Fg; Font = Th.Base; KeyPreview = true;
+        HandleCreated += (s, e) => Th.TitleBar(this);
+        const int W = 460, M = 22;
+        int build = Environment.OSVersion.Version.Build;
+        string info = "Hypermouse " + Model.Version + " · Windows " + (build >= 22000 ? "11" : "10") + " (" + build + ")";
+        var ask = new Label { Text = Tr.T("What is good, what is wrong, or what do you miss?"), AutoSize = true, MaximumSize = new Size(W - 2 * M, 0), Location = new Point(M, 18) };
+        var text = new TextBox { Multiline = true, AcceptsReturn = true, MaxLength = 5000, Bounds = new Rectangle(M, 62, W - 2 * M, 130) };
+        var l2 = new Label { Text = Tr.T("Email or Discord, if you want an answer (optional)"), AutoSize = true, MaximumSize = new Size(W - 2 * M, 0), Location = new Point(M, 204) };
+        var who = new TextBox { MaxLength = 200, Bounds = new Rectangle(M, 246, W - 2 * M, 28) };
+        Th.Style(text); Th.Style(who);
+        var also = new Label { Text = Tr.F("Also sent: {}", info), AutoSize = true, MaximumSize = new Size(W - 2 * M, 0), ForeColor = Th.Dim, Font = Th.Small, Location = new Point(M, 284) };
+        var say = new Label { AutoSize = true, MaximumSize = new Size(W - 2 * M - 130, 0), Location = new Point(M, 334) };
+        var send = Th.Button(Tr.T("Send"), true); send.Enabled = false;
+        send.Location = new Point(W - M - send.PreferredSize.Width, 330);
+        text.TextChanged += (s, e) => send.Enabled = text.Text.Trim() != "";
+        var ui = System.Threading.SynchronizationContext.Current;
+        bool sent = false;
+        send.Click += (s, e) => {
+            if (sent) { Close(); return; }
+            send.Enabled = false; say.Text = "";
+            var part = new[] { text.Text.Trim(), who.Text.Trim(), info };
+            var v = new System.Collections.Specialized.NameValueCollection();
+            for (int i = 0; i < 3; i++) v[Fields[i]] = part[i];
+            System.Threading.ThreadPool.QueueUserWorkItem(_ => {
+                bool ok = true;
+                try { using (var w = Updater.Web()) w.UploadValues(Url, v); } catch (Exception) { ok = false; }
+                ui.Post(__ => {
+                    if (IsDisposed) return;
+                    sent = ok; send.Enabled = true;
+                    say.Text = Tr.T(ok ? "Thank you! Your feedback has been sent" : "Couldn't send – check your internet connection");
+                    if (ok) { send.Text = "OK"; text.Enabled = who.Enabled = false; }
+                }, null);
+            });
+        };
+        KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); };
+        ClientSize = new Size(W, 384);
+        Controls.AddRange(new Control[] { ask, text, l2, who, also, say, send });
+    }
+}
+
 class KeyCaptureForm : Form {
     public string Combo; bool needMod; string pendingMod;
     public KeyCaptureForm(string text, bool needModifier) {
@@ -1108,7 +1159,7 @@ static class Updater {
     static string Cache { get { return Path.Combine(Model.Dir, "update.json"); } }
     static Version V(string s) { Version v; return Version.TryParse((s ?? "").Trim().TrimStart('v'), out v) ? v : new Version(0, 0); }
     static double Now { get { return (DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds; } }
-    static System.Net.WebClient Web() {
+    public static System.Net.WebClient Web() {
         System.Net.ServicePointManager.SecurityProtocol = (System.Net.SecurityProtocolType)3072;   // TLS 1.2
         var wc = new System.Net.WebClient(); wc.Headers["User-Agent"] = "Hypermouse"; return wc;
     }
