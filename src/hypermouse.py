@@ -38,7 +38,7 @@ KB_SCHEMA = "org.gnome.settings-daemon.plugins.media-keys"
 STOP_PATH = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/hypermouse-toggle/"
 STOP_KEY = "<Control><Alt>End"
 FEEDBACK_URL = "https://github.com/Dazfasta/hypermouse/issues/new"
-DONATE_URL = ""          # GitHub Sponsors / Ko-fi – the Donate button appears when this is set
+DONATE_URL = "https://ko-fi.com/dazfasta"          # GitHub Sponsors / Ko-fi – the Donate button appears when this is set
 
 
 def _app_names():
