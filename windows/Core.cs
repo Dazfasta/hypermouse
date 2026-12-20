@@ -12,18 +12,18 @@ static class Json {
     static void Ws(string s, ref int i) { while (i < s.Length && char.IsWhiteSpace(s[i])) i++; }
     static object Val(string s, ref int i) {
         Ws(s, ref i);
-        if (i >= s.Length) throw new FormatException("unexpected end");
+        if (i >= s.Length) throw new FormatException(Tr.T("unexpected end"));
         char c = s[i];
         if (c == '{') {
             var d = new Dictionary<string, object>(); i++; Ws(s, ref i);
             if (s[i] == '}') { i++; return d; }
             while (true) {
                 Ws(s, ref i); string k = Str(s, ref i); Ws(s, ref i);
-                if (s[i] != ':') throw new FormatException("expected :"); i++;
+                if (s[i] != ':') throw new FormatException(Tr.T("expected :")); i++;
                 d[k] = Val(s, ref i); Ws(s, ref i);
                 if (s[i] == ',') { i++; continue; }
                 if (s[i] == '}') { i++; return d; }
-                throw new FormatException("expected , or }");
+                throw new FormatException(Tr.T("expected , or }"));
             }
         }
         if (c == '[') {
@@ -33,7 +33,7 @@ static class Json {
                 l.Add(Val(s, ref i)); Ws(s, ref i);
                 if (s[i] == ',') { i++; continue; }
                 if (s[i] == ']') { i++; return l; }
-                throw new FormatException("expected , or ]");
+                throw new FormatException(Tr.T("expected , or ]"));
             }
         }
         if (c == '"') return Str(s, ref i);
@@ -43,13 +43,13 @@ static class Json {
         int st = i;
         while (i < s.Length && "+-0123456789.eE".IndexOf(s[i]) >= 0) i++;
         string num = s.Substring(st, i - st);
-        if (num.Length == 0) throw new FormatException("bad value at " + st);
+        if (num.Length == 0) throw new FormatException(Tr.F("bad value at {}", st));
         long lv;
         if (long.TryParse(num, NumberStyles.Integer, CultureInfo.InvariantCulture, out lv)) return lv;
         return double.Parse(num, CultureInfo.InvariantCulture);
     }
     static string Str(string s, ref int i) {
-        if (s[i] != '"') throw new FormatException("expected string");
+        if (s[i] != '"') throw new FormatException(Tr.T("expected string"));
         i++; var sb = new StringBuilder();
         while (s[i] != '"') {
             if (s[i] == '\\') {
