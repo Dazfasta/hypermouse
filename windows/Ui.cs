@@ -529,7 +529,7 @@ class MainForm : Form {
         foreach (var n in Strings.Names) { langs.Add(n[0]); lc.Items.Add(n[1]); }
         lc.SelectedIndex = Math.Max(0, langs.IndexOf(Model.SetS("language") ?? "system"));
         lc.SelectedIndexChanged += (s, e) => { Model.Settings["language"] = langs[lc.SelectedIndex]; SaveQuiet(); Tr.Set(langs[lc.SelectedIndex]); BuildTray(); Rebuild(); };
-        AddRow(Tr.Lang == "en" || Tr.Lang == "it" ? "Lingua / Language" : Tr.T("Language"), null).Add(lc);
+        AddRow(Tr.T("Language"), null).Add(lc);
 
         Heading(Tr.T("General"));
         AddRow(Tr.T("Mouse bindings on"), Tr.T("Turns all mouse bindings off and on")).Add(Switch(Engine.Enabled, on => { if (on != Engine.Enabled) ToggleEnabled(); }));

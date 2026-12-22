@@ -52,7 +52,7 @@ Simple by default – everything extra lives behind **Settings → Advanced feat
 - ⌨️ **Any key or shortcut**, **mouse clicks** (incl. double click), or **disable** a button.
 - 🛑 **Emergency stop** – one shortcut turns everything off and on (`Ctrl+Alt+End` on GNOME).
 - 🔔 **Tray icon** and a short notice when a profile becomes active.
-- 🌍 **8 languages**, light and dark theme.
+- 🌍 **9 languages**, light and dark theme.
 
 **Advanced**
 - ⏱️ **Tap / hold** – a quick press does one thing, holding does another.

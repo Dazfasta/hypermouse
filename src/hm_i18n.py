@@ -319,7 +319,7 @@ SV = {
 KEYS = list(SV)  # the English texts, in the order used by the files in locale/
 LOCALE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "locale")
 # languages offered in the app: code -> own name
-NAMES = {"it": "Italiano", "en": "English", "sv": "Svenska", "de": "Deutsch", "es": "Español", "fr": "Français",
+NAMES = {"en": "English", "sv": "Svenska", "de": "Deutsch", "es": "Español", "fr": "Français", "it": "Italiano",
          "pt_BR": "Português (Brasil)", "pl": "Polski", "ru": "Русский"}
 LANGS = {"sv": SV}
 _lang = None

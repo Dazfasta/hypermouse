@@ -1,5 +1,10 @@
 # Changelog
 
+## Next version
+
+- **Italian** in the app on Linux, Windows and macOS. Thanks to TurboTommy95!
+- Windows: turning the wheel on the Buttons page no longer makes the page jump back. Also by TurboTommy95
+
 ## 1.2.0
 
 - **Linux: save your buttons in the mouse itself (beta).** Choose **In the app** or **In the mouse** under "Where your
