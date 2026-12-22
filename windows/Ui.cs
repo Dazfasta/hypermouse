@@ -102,7 +102,16 @@ class Row : Panel {
     }
     void Layout2() {
         int w = Math.Max(60, Width - Box.Width - 24);
-        TitleL.Width = w; if (SubL != null) SubL.Width = w;
+        TitleL.Width = w;
+        TitleL.Height = Math.Max(22, TextRenderer.MeasureText(TitleL.Text, TitleL.Font, new Size(w, 0), TextFormatFlags.WordBreak).Height + 2);
+        int height = Math.Max(48, TitleL.Bottom + 8);
+        if (SubL != null) {
+            SubL.Top = TitleL.Bottom;
+            SubL.Width = w;
+            SubL.Height = Math.Max(20, TextRenderer.MeasureText(SubL.Text, SubL.Font, new Size(w, 0), TextFormatFlags.WordBreak).Height + 2);
+            height = Math.Max(58, SubL.Bottom + 8);
+        }
+        if (Height != height) Height = height;
         foreach (Control c in Box.Controls) c.Margin = new Padding(3, Math.Max(0, (Height - c.Height) / 2), 3, 0);
     }
     public Row Add(Control c) { Box.Controls.Add(c); Layout2(); return this; }
@@ -183,8 +192,8 @@ class MainForm : Form {
         if (newVer != null) trayUpd.Text = Tr.F("Hypermouse {} is available", newVer) + " – " + Tr.T("Update");
         trayOn.Checked = Engine.Enabled;
         trayActive.Text = !Engine.Enabled ? Tr.T("Mouse bindings are OFF") : p == null ? Tr.T("No profile active") : Tr.F("Active: {}", Model.Name(p));
-        Tray.Text = "Hypermouse – " + trayActive.Text;
-        if (Tray.Text.Length > 63) Tray.Text = Tray.Text.Substring(0, 63);
+        string caption = "Hypermouse – " + trayActive.Text;
+        Tray.Text = caption.Length <= 63 ? caption : caption.Substring(0, 63);
     }
     Dictionary<string, object> lastShown;
     void OnActiveProfile(Dictionary<string, object> p, string exe) {
@@ -463,6 +472,8 @@ class MainForm : Form {
             if (k >= 1) { t.Stop(); t.Dispose(); fades.Remove(r); }
         };
         t.Start();
+        // Wheel activity highlights the binding without pulling the page away from the reader.
+        if (src == "XUpScroll" || src == "XDownScroll" || src == "XLeftScroll" || src == "XRightScroll") return;
         try { content.ScrollControlIntoView(r); } catch (Exception) { }
     }
 
@@ -513,11 +524,12 @@ class MainForm : Form {
         tc.SelectedIndexChanged += (s, e) => { Model.Settings["theme"] = themes[tc.SelectedIndex]; SaveQuiet(); Th.Apply(); Th.TitleBar(this); Rebuild(); };
         AddRow(Tr.T("Theme"), null).Add(tc);
         var langs = new List<string> { "system" }; var lc = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 180 }; Th.Style(lc);
-        lc.Items.Add(Tr.T("Follow system"));
+        lc.Items.Add(Tr.Lang == "it" || Tr.Lang == "en" ? Tr.T("Automatic (system language)") : Tr.T("Follow system"));
+        lc.Width = Math.Max(lc.Width, TextRenderer.MeasureText(lc.Items[0].ToString(), lc.Font).Width + SystemInformation.VerticalScrollBarWidth + 12);
         foreach (var n in Strings.Names) { langs.Add(n[0]); lc.Items.Add(n[1]); }
         lc.SelectedIndex = Math.Max(0, langs.IndexOf(Model.SetS("language") ?? "system"));
         lc.SelectedIndexChanged += (s, e) => { Model.Settings["language"] = langs[lc.SelectedIndex]; SaveQuiet(); Tr.Set(langs[lc.SelectedIndex]); BuildTray(); Rebuild(); };
-        AddRow(Tr.T("Language"), null).Add(lc);
+        AddRow(Tr.Lang == "en" || Tr.Lang == "it" ? "Lingua / Language" : Tr.T("Language"), null).Add(lc);
 
         Heading(Tr.T("General"));
         AddRow(Tr.T("Mouse bindings on"), Tr.T("Turns all mouse bindings off and on")).Add(Switch(Engine.Enabled, on => { if (on != Engine.Enabled) ToggleEnabled(); }));
@@ -651,7 +663,7 @@ class MainForm : Form {
                 File.Copy(Path.Combine(root, "library", "x64", "interception.dll"), Path.Combine(Model.Dir, "interception.dll"), true);
                 var psi = new ProcessStartInfo(Path.Combine(root, "command line installer", "install-interception.exe"), "/install") { Verb = "runas", UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden };
                 var pr = Process.Start(psi); pr.WaitForExit();
-                if (pr.ExitCode != 0) err = "exit " + pr.ExitCode;
+                if (pr.ExitCode != 0) err = Tr.F("exit {}", pr.ExitCode);
             } catch (Exception ex) { err = ex.Message; }
             BeginInvoke(new Action(() => {
                 if (err != null) { b.Enabled = true; b.Text = Tr.T("Install…"); ShowToast(Tr.F("Could not install: {}", err)); return; }
@@ -732,7 +744,7 @@ class MainForm : Form {
                 var data = J.D(Json.Parse(File.ReadAllText(d.FileName)));
                 string fmt = J.S(J.Get(data, "format"));
                 var list = (J.L(J.Get(data, "profiles")) ?? new List<object>()).Select(J.D).Where(x => x != null && !string.IsNullOrEmpty(Model.Name(x))).ToList();
-                if ((fmt != "hypermouse" && fmt != "mouse-bindings") || list.Count == 0) throw new Exception("not a Hypermouse file");
+                if ((fmt != "hypermouse" && fmt != "mouse-bindings") || list.Count == 0) throw new Exception(Tr.T("not a Hypermouse file"));
                 var names = new HashSet<string>(Model.Profiles.Select(o => Model.Name(o).ToLowerInvariant()));
                 foreach (var np in list) {
                     string b = Model.Name(np); int n = 2;
@@ -997,7 +1009,7 @@ class BindDialog : Form {
         Section("key", Tr.T("Click the button, then press the key or combination."), new Row(Tr.T("Sends"), null).Add(keyBtn));
         // text
         txt = new TextBox { Width = 300, Text = t == "text" ? (J.S(J.Get(vd, "text")) ?? "").Replace("\n", "\\n") : "" }; Th.Style(txt);
-        Section("text", Tr.T("Text to type") + " (\\n = Enter)", new Row(Tr.T("Text to type"), null).Add(txt));
+        Section("text", Tr.T("Text to type") + " (\\n = " + Tr.T("Enter") + ")", new Row(Tr.T("Text to type"), null).Add(txt));
         // disable / next profile
         Section("disable", Tr.T("The button does nothing in this profile's programs."));
         Section("nextprofile", Tr.T("Switches between the profiles that share the program you are in. ") + Tr.T("Make several profiles for the same program to use it."));
@@ -1194,7 +1206,7 @@ static class Updater {
         using (var wc = Web()) wc.DownloadFile("https://github.com/" + Repo + "/releases/download/v" + ver + "/Hypermouse-Windows.zip", zip);
         System.IO.Compression.ZipFile.ExtractToDirectory(zip, x);
         string neu = Path.Combine(x, "Hypermouse.exe");
-        if (!File.Exists(neu) || new FileInfo(neu).Length < 50000) throw new Exception("Hypermouse.exe is missing in the download");
+        if (!File.Exists(neu) || new FileInfo(neu).Length < 50000) throw new Exception(Tr.T("Hypermouse.exe is missing in the download"));
         Func<string, string> q = t => "'" + t.Replace("'", "''") + "'";
         string ps = "Wait-Process -Id " + Process.GetCurrentProcess().Id + " -ErrorAction SilentlyContinue; " +
             "for ($i = 0; $i -lt 40; $i++) { try { Copy-Item -LiteralPath " + q(neu) + " -Destination " + q(exe) + " -Force -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 250 } }; " +
