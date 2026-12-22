@@ -1,6 +1,6 @@
 # Changelog
 
-## Next version
+## 1.2.1
 
 - **Italian** in the app on Linux, Windows and macOS. Thanks to TurboTommy95!
 - Windows: turning the wheel on the Buttons page no longer makes the page jump back. Also by TurboTommy95
