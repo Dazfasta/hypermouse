@@ -7,6 +7,12 @@ import hm_i18n as i
 
 L = ["sv", "de", "es", "fr", "pl", "pt_BR", "ru"]
 WIN = {
+ "DPI up button": ["DPI upp-knapp", "DPI-hoch-Taste", "Botón subir DPI", "Bouton DPI +", "Przycisk DPI w górę", "Botão aumentar DPI", "Кнопка DPI вверх"],
+ "DPI down button": ["DPI ner-knapp", "DPI-runter-Taste", "Botón bajar DPI", "Bouton DPI −", "Przycisk DPI w dół", "Botão diminuir DPI", "Кнопка DPI вниз"],
+ "DPI button": ["DPI-knapp", "DPI-Taste", "Botón DPI", "Bouton DPI", "Przycisk DPI", "Botão DPI", "Кнопка DPI"],
+ "Profile button": ["Profilknapp", "Profiltaste", "Botón de perfil", "Bouton de profil", "Przycisk profilu", "Botão de perfil", "Кнопка профиля"],
+ "Sensitivity button (thumb)": ["Känslighetsknapp (tummen)", "Empfindlichkeitstaste (Daumen)", "Botón de sensibilidad (pulgar)", "Bouton de sensibilité (pouce)", "Przycisk czułości (kciuk)", "Botão de sensibilidade (polegar)", "Кнопка чувствительности (большой палец)"],
+ "Scroll mode button": ["Hjullägesknapp", "Radmodus-Taste", "Botón de modo de rueda", "Bouton de mode molette", "Przycisk trybu kółka", "Botão do modo da roda", "Кнопка режима колеса"],
  "Exit": ["Avsluta", "Beenden", "Salir", "Quitter", "Zakończ", "Sair", "Выход"],
  "Hypermouse keeps running in the tray.": ["Hypermouse fortsätter köra i systemfältet.", "Hypermouse läuft im Infobereich weiter.",
    "Hypermouse sigue funcionando en la bandeja.", "Hypermouse continue dans la zone de notification.",
@@ -153,6 +159,12 @@ MAC = {
 }
 
 WIN_IT = {
+    "DPI up button": "Pulsante DPI su",
+    "DPI down button": "Pulsante DPI giù",
+    "DPI button": "Pulsante DPI",
+    "Profile button": "Pulsante profilo",
+    "Sensitivity button (thumb)": "Pulsante sensibilità (pollice)",
+    "Scroll mode button": "Pulsante modalità rotella",
     "unexpected end": "fine del file imprevista",
     "expected :": "atteso :",
     "expected , or }": "attesa una virgola o }",

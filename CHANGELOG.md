@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.4
+
+- Windows: **Razer's special buttons can get a new job too:** DPI up and down, the profile button and the sensitivity button by the thumb
+  (Basilisk and others). Press one with Hypermouse open and it shows up under Buttons. Razer Synapse needs to be running. If the button
+  still does its old job as well, set it to Disabled in Synapse. Hypermouse only listens, it changes nothing in the mouse
+
 ## 1.2.3
 
 - Windows: **your mouse shows up under Settings → Mice**, with its real name, as soon as you move it. Before, only mice with a

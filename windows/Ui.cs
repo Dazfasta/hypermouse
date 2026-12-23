@@ -245,7 +245,7 @@ class MainForm : Form {
     protected override void WndProc(ref Message m) {
         if (m.Msg == 0x0312 && m.WParam.ToInt32() == HotkeyId) ToggleEnabled();
         if (m.Msg == 0x00FF) MouseMoved(m.LParam);                                                   // WM_INPUT
-        if (m.Msg == 0x0219) { Intercept.Replugged = true; Mice.Forget(); LookForMice(); }          // WM_DEVICECHANGE
+        if (m.Msg == 0x0219) { Intercept.Replugged = true; Mice.Forget(); LookForMice(); RazerKeys.Look(); }          // WM_DEVICECHANGE
         base.WndProc(ref m);
     }
 
@@ -1191,7 +1191,7 @@ static class Program {
             foreach (var o in J.L(Model.Setting("keypads_off")) ?? new List<object>()) if (J.S(o) != null) Intercept.Disabled.Add(J.S(o));
             Intercept.Start();
             var f = new MainForm();
-            Engine.Start();
+            Engine.Start(); RazerKeys.Look();
             var h = f.Handle;   // create the window (hotkey, BeginInvoke) even when starting hidden
             new Thread(() => { while (showEv.WaitOne()) { try { f.BeginInvoke(new Action(f.ShowMain)); } catch (Exception) { } } }) { IsBackground = true }.Start();
             Engine.AllowInjected = args.Contains("--test-allow-injected");   // only for automated tests

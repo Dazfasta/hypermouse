@@ -279,6 +279,79 @@ static class Mice {
     }
 }
 
+// Razer's special buttons (DPI, profile, the thumb "sensitivity clutch") are no clicks: the mouse tells about them in a message of its own,
+// report 4, with a number for each button held down. Only listened to, nothing is ever sent to the mouse.
+static class RazerKeys {
+    public static readonly string[][] Names = {
+        new[]{"RZ_20", "DPI up button"}, new[]{"RZ_21", "DPI down button"}, new[]{"RZ_50", "Profile button"},
+        new[]{"RZ_51", "Sensitivity button (thumb)"}, new[]{"RZ_52", "DPI button"}, new[]{"RZ_54", "Scroll mode button"} };
+    [StructLayout(LayoutKind.Sequential)] struct IFACE { public int size; public Guid cls; public int flags; public IntPtr reserved; }
+    [DllImport("hid.dll")] static extern void HidD_GetHidGuid(out Guid g);
+    [DllImport("hid.dll")] static extern bool HidD_GetPreparsedData(IntPtr h, out IntPtr data);
+    [DllImport("hid.dll")] static extern bool HidD_FreePreparsedData(IntPtr data);
+    [DllImport("hid.dll")] static extern int HidP_GetCaps(IntPtr data, [Out] ushort[] caps);
+    [DllImport("setupapi.dll", CharSet = CharSet.Unicode)] static extern IntPtr SetupDiGetClassDevs(ref Guid g, string e, IntPtr w, int flags);
+    [DllImport("setupapi.dll")] static extern bool SetupDiEnumDeviceInterfaces(IntPtr set, IntPtr dev, ref Guid g, int i, ref IFACE d);
+    [DllImport("setupapi.dll", CharSet = CharSet.Unicode)] static extern bool SetupDiGetDeviceInterfaceDetail(IntPtr set, ref IFACE d, IntPtr buf, int size, out int need, IntPtr info);
+    [DllImport("setupapi.dll")] static extern bool SetupDiDestroyDeviceInfoList(IntPtr set);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr CreateFile(string f, uint access, uint share, IntPtr sec, uint how, uint flags, IntPtr t);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool ReadFile(IntPtr h, byte[] buf, int n, out int got, IntPtr o);
+
+    static readonly HashSet<string> open = new HashSet<string>();        // channels already listened to
+    static int looking;
+    /// Looks for Razer mice in the background. Called at the start and when something is plugged in; one that is listened to is left alone.
+    public static void Look() {
+        if (Interlocked.Exchange(ref looking, 1) == 1) return;
+        ThreadPool.QueueUserWorkItem(_ => {
+            try { Thread.Sleep(700); looking = 0; foreach (var p in Paths()) Listen(p); }
+            catch (Exception e) { looking = 0; Dbg.W("razer: " + e.Message); }
+        });
+    }
+    static List<string> Paths() {
+        var all = new List<string>(); Guid g; HidD_GetHidGuid(out g);
+        IntPtr set = SetupDiGetClassDevs(ref g, null, IntPtr.Zero, 0x12);       // present, with an interface
+        if (set == new IntPtr(-1)) return all;
+        IntPtr buf = Marshal.AllocHGlobal(1024);
+        try {
+            var d = new IFACE { size = Marshal.SizeOf(typeof(IFACE)) };
+            for (int i = 0; SetupDiEnumDeviceInterfaces(set, IntPtr.Zero, ref g, i, ref d); i++) {
+                int need; Marshal.WriteInt32(buf, IntPtr.Size == 8 ? 8 : 6);
+                if (!SetupDiGetDeviceInterfaceDetail(set, ref d, buf, 1024, out need, IntPtr.Zero)) continue;
+                string p = Marshal.PtrToStringUni(new IntPtr(buf.ToInt64() + 4)), vp = Intercept.VidPid(p);
+                if (vp != null && vp.StartsWith("VID_1532")) all.Add(p);
+            }
+        } finally { Marshal.FreeHGlobal(buf); SetupDiDestroyDeviceInfoList(set); }
+        return all;
+    }
+    static void Listen(string path) {
+        lock (open) if (open.Contains(path)) return;
+        IntPtr h = CreateFile(path, 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero), data;       // look first, without reading
+        if (h == new IntPtr(-1)) return;
+        var caps = new ushort[32]; bool mine = false;
+        if (HidD_GetPreparsedData(h, out data)) { mine = HidP_GetCaps(data, caps) == 0x110000 && caps[1] == 1 && caps[0] == 0 && caps[2] == 16; HidD_FreePreparsedData(data); }
+        Native.CloseHandle(h);
+        if (!mine) return;                                                     // a mouse, a keyboard, …
+        h = CreateFile(path, 0x80000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+        Dbg.W("razer channel " + path + (h == new IntPtr(-1) ? " closed " + Marshal.GetLastWin32Error() : " open"));
+        if (h == new IntPtr(-1)) return;
+        lock (open) open.Add(path);
+        new Thread(() => {                                                    // sleeps until a button is pressed
+            var buf = new byte[16]; var down = new HashSet<byte>(); int got;
+            while (ReadFile(h, buf, 16, out got, IntPtr.Zero)) {
+                if (got < 2 || buf[0] != 4) continue;
+                var now = new HashSet<byte>(buf.Skip(1).Take(got - 1).Where(b => Name(b) != null));
+                foreach (var b in now) if (!down.Contains(b)) Tell(b, true);
+                foreach (var b in down) if (!now.Contains(b)) Tell(b, false);
+                down = now;
+            }
+            foreach (var b in down) Tell(b, false);                            // unplugged with a button held
+            Native.CloseHandle(h); lock (open) open.Remove(path);
+        }, 128 * 1024) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = "razer" }.Start();
+    }
+    static string Name(byte b) { string id = "RZ_" + b.ToString("X2"); return Names.Any(n => n[0] == id) ? id : null; }
+    static void Tell(byte b, bool d) { try { Engine.OnSource(Name(b), d); } catch (Exception e) { Dbg.W("razer: " + e.Message); } }
+}
+
 static class Dbg {
     public static string File_;   // set with --debug: %TEMP%\hypermouse-debug.log
     static readonly object g = new object();

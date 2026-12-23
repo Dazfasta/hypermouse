@@ -401,6 +401,12 @@ enum Strings {
     "Couldn't send – check your internet connection",
   ]
   static let platform: [String: [String: String]] = [
+    "DPI up button": ["sv": "DPI upp-knapp", "de": "DPI-hoch-Taste", "es": "Botón subir DPI", "fr": "Bouton DPI +", "pl": "Przycisk DPI w górę", "pt_BR": "Botão aumentar DPI", "ru": "Кнопка DPI вверх"],
+    "DPI down button": ["sv": "DPI ner-knapp", "de": "DPI-runter-Taste", "es": "Botón bajar DPI", "fr": "Bouton DPI −", "pl": "Przycisk DPI w dół", "pt_BR": "Botão diminuir DPI", "ru": "Кнопка DPI вниз"],
+    "DPI button": ["sv": "DPI-knapp", "de": "DPI-Taste", "es": "Botón DPI", "fr": "Bouton DPI", "pl": "Przycisk DPI", "pt_BR": "Botão DPI", "ru": "Кнопка DPI"],
+    "Profile button": ["sv": "Profilknapp", "de": "Profiltaste", "es": "Botón de perfil", "fr": "Bouton de profil", "pl": "Przycisk profilu", "pt_BR": "Botão de perfil", "ru": "Кнопка профиля"],
+    "Sensitivity button (thumb)": ["sv": "Känslighetsknapp (tummen)", "de": "Empfindlichkeitstaste (Daumen)", "es": "Botón de sensibilidad (pulgar)", "fr": "Bouton de sensibilité (pouce)", "pl": "Przycisk czułości (kciuk)", "pt_BR": "Botão de sensibilidade (polegar)", "ru": "Кнопка чувствительности (большой палец)"],
+    "Scroll mode button": ["sv": "Hjullägesknapp", "de": "Radmodus-Taste", "es": "Botón de modo de rueda", "fr": "Bouton de mode molette", "pl": "Przycisk trybu kółka", "pt_BR": "Botão do modo da roda", "ru": "Кнопка режима колеса"],
     "Exit": ["sv": "Avsluta", "de": "Beenden", "es": "Salir", "fr": "Quitter", "pl": "Zakończ", "pt_BR": "Sair", "ru": "Выход"],
     "Hypermouse keeps running in the tray.": ["sv": "Hypermouse fortsätter köra i systemfältet.", "de": "Hypermouse läuft im Infobereich weiter.", "es": "Hypermouse sigue funcionando en la bandeja.", "fr": "Hypermouse continue dans la zone de notification.", "pl": "Hypermouse działa dalej w zasobniku.", "pt_BR": "O Hypermouse continua rodando na bandeja.", "ru": "Hypermouse продолжает работать в трее."],
     "Programs (.exe)": ["sv": "Program (.exe)", "de": "Programme (.exe)", "es": "Programas (.exe)", "fr": "Programmes (.exe)", "pl": "Programy (.exe)", "pt_BR": "Programas (.exe)", "ru": "Программы (.exe)"],

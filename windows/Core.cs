@@ -209,7 +209,7 @@ static class Keys2 {
 }
 
 static class Model {
-    public const string Version = "1.2.3";
+    public const string Version = "1.2.4";
     public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Hypermouse");
     public static readonly string Store = Path.Combine(Dir, "profiles.json");
     public static readonly string Backups = Path.Combine(Dir, "backups");
@@ -324,6 +324,7 @@ static class Model {
         int i = Array.IndexOf(Sources, src);
         if (i >= 0) return Tr.F("Button {}", i + 1);
         foreach (var e in Extra) if (e[0] == src) return Tr.T(e[1]);
+        foreach (var n in RazerKeys.Names) if (n[0] == src) return Tr.T(n[1]);
         return Tr.F("Mouse key {}", ComboLabel(src));   // a key the mouse sends (budget mice)
     }
     public static string ComboLabel(string v) {
