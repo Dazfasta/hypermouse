@@ -1,6 +1,6 @@
 # Changelog
 
-## Next version
+## 1.2.5
 
 - **Donate is easy to find:** a button right under the tabs, on every page, on Linux, Windows and macOS
 
