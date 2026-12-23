@@ -189,6 +189,10 @@ Hypermouse is free and open source. If it makes your mouse better, you can suppo
 
 ⭐ **Starring the repository** also helps others find it.
 
+## Also by me
+
+🌄 **[Dayscape](https://github.com/Dazfasta/dayscape)** – wallpapers that follow the sun and the real moon where you live. Free and open source, for Linux, Windows and Mac.
+
 ## License
 
 [GPL-3.0-or-later](LICENSE)
