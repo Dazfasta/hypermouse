@@ -222,6 +222,8 @@ CSS = b"""
 /* pressed button: lights up at once, then fades out softly (GPU-cheap CSS transition) */
 row.hm-row { transition: background-color 650ms ease-out; }
 row.hm-row.hm-hit { background-color: alpha(@accent_bg_color, 0.45); transition: background-color 60ms ease-in; }
+.hm-donate { font-weight: 700; padding: 6px 12px; }
+.hm-donate image { color: #e8467c; }
 """
 
 
@@ -1285,7 +1287,17 @@ class Win(Adw.ApplicationWindow):
         tv.set_content(self.toast)
         stv = Adw.ToolbarView()
         stv.add_top_bar(Adw.HeaderBar(title_widget=Adw.WindowTitle(title="Hypermouse")))
-        stv.set_content(side)
+        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        left.append(side)
+        if DONATE_URL:   # right under the tabs, seen on every page
+            heart = Gtk.Box(spacing=12)
+            heart.append(Gtk.Image(icon_name="emote-love-symbolic"))
+            heart.append(Gtk.Label(label=_("Donate"), xalign=0))
+            don = Gtk.Button(child=heart, css_classes=["flat", "hm-donate"], margin_start=6, margin_end=6,
+                             tooltip_text=_("Hypermouse is free – a small gift keeps it going"))
+            don.connect("clicked", lambda _b: Gtk.UriLauncher(uri=DONATE_URL).launch(self, None, None, None))
+            left.append(don)
+        stv.set_content(left)
         split = Adw.NavigationSplitView(min_sidebar_width=170, max_sidebar_width=210,
                                         sidebar=Adw.NavigationPage(child=stv, title="Hypermouse"),
                                         content=Adw.NavigationPage(child=tv, title="Hypermouse"))

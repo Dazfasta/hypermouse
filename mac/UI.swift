@@ -168,6 +168,9 @@ struct ContentView: View {
                 Label(T("Buttons"), systemImage: "computermouse").tag("buttons")
                 Label(T("Programs"), systemImage: "square.grid.2x2").tag("programs")
                 Label(T("Settings"), systemImage: "gearshape").tag("settings")
+                Button { NSWorkspace.shared.open(URL(string: "https://ko-fi.com/dazfasta")!) } label: {
+                    Label { Text(T("Donate")).bold() } icon: { Image(systemName: "heart.fill").foregroundStyle(.pink) }
+                }.buttonStyle(.plain).help(T("Hypermouse is free – a small gift keeps it going"))
             }
             .navigationSplitViewColumnWidth(190)
             .safeAreaInset(edge: .bottom) { Text("v" + Model.version).font(.caption).foregroundStyle(.secondary).padding(8) }

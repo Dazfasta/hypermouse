@@ -1,5 +1,9 @@
 # Changelog
 
+## Next version
+
+- **Donate is easy to find:** a button right under the tabs, on every page, on Linux, Windows and macOS
+
 ## 1.2.4
 
 - Windows: **Razer's special buttons can get a new job too:** DPI up and down, the profile button and the sensitivity button by the thumb

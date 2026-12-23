@@ -15,7 +15,8 @@ Works with any mouse, from a 5-button office mouse to a 12-button MMO mouse.
 ![macOS](https://img.shields.io/badge/macOS-informational?logo=apple&logoColor=white)
 ![GTK 4](https://img.shields.io/badge/GTK-4%20%2B%20libadwaita-4a86cf)
 ![Wayland](https://img.shields.io/badge/Wayland-%26%20X11-success)
-[![Sponsor](https://img.shields.io/badge/donate-%E2%9D%A4-db61a2?logo=kofi&logoColor=white)](https://ko-fi.com/dazfasta)
+
+<a href="https://ko-fi.com/dazfasta"><img src="https://img.shields.io/badge/Donate-%E2%9D%A4-db61a2?style=for-the-badge&logo=kofi&logoColor=white" alt="Donate on Ko-fi"></a>
 
 <img src="docs/demo.gif" width="780" alt="Hypermouse – press a mouse button and its row lights up">
 

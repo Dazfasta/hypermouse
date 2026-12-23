@@ -266,6 +266,13 @@ class MainForm : Form {
             b.Click += (s, e) => { tab = id; Rebuild(); };
             nav.Controls.Add(b);
         }
+        var gift = new Button { Text = "❤  " + Tr.T("Donate"), Width = 182, Height = 38, FlatStyle = FlatStyle.Flat, TextAlign = ContentAlignment.MiddleLeft,
+            Font = new Font(Th.Base, FontStyle.Bold), ForeColor = Color.FromArgb(232, 70, 124), BackColor = Th.Side, Cursor = Cursors.Hand,
+            Margin = new Padding(0, 0, 0, 4), Padding = new Padding(8, 0, 0, 0) };     // right under the tabs, seen on every page
+        gift.FlatAppearance.BorderSize = 0; gift.FlatAppearance.MouseOverBackColor = Th.BtnHover;
+        tip.SetToolTip(gift, Tr.T("Hypermouse is free – a small gift keeps it going"));
+        gift.Click += (s, e) => { try { Process.Start("https://ko-fi.com/dazfasta"); } catch { } };
+        nav.Controls.Add(gift);
         var ver = new Label { Text = "v" + Model.Version, Dock = DockStyle.Bottom, Height = 24, ForeColor = Th.Dim, Font = Th.Small, Padding = new Padding(8, 0, 0, 0) };
         sidebar.Controls.Add(nav); sidebar.Controls.Add(ver); sidebar.Controls.Add(head);
 
