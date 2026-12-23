@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.3
+
+- Windows: **your mouse shows up under Settings → Mice**, with its real name, as soon as you move it. Before, only mice with a
+  keypad on the side were listed
+- Windows: **a keyboard is never taken for a mouse.** Some keyboards (Corsair K70 and others) tell Windows that they are also a
+  mouse. Now only something that has moved the pointer counts as a mouse
+
 ## 1.2.2
 
 - **Only mice, never a keyboard** (Windows, macOS). Some keyboards and wireless receivers also say that they are a mouse,

@@ -135,21 +135,9 @@ static class Intercept {
         int letters = keys.Count(k => k.Length == 5 && k[4] >= 'A' && k[4] <= 'Z');
         return keys.Count > 20 || (letters >= 4 && keys.Contains("KEY_SPACE") && (keys.Contains("KEY_BACKSPACE") || keys.Contains("KEY_ENTER")));
     }
-    // Only devices that belong to a mouse: same maker and model number as something that moves the pointer.
-    static volatile HashSet<string> allMice = new HashSet<string>();        // replaced, never changed: the window reads it too
-    static readonly HashSet<string> asked = new HashSet<string>();
-    public static bool OfMouse(string id) { var vp = VidPid(id); return vp != null && !Keyboards.Contains(id) && allMice.Contains(vp); }
-    static void FindMice() {
-        var found = new HashSet<string>(allMice);
-        for (int m = 11; m <= 20; m++) {
-            ids.Remove(m);
-            string id = Id(m).ToUpperInvariant(), vp = VidPid(id);
-            if (id.StartsWith("DEVICE") || vp == null) continue;
-            found.Add(vp);
-            if (!receivers.Contains(vp)) MouseVidPids.Add(vp);
-        }
-        allMice = found;
-    }
+    // Only devices that belong to a mouse: same maker and model number as something that has moved the pointer.
+    public static bool OfMouse(string id) { var vp = VidPid(id); return vp != null && !Keyboards.Contains(id) && Mice.Is(vp); }
+    public static volatile bool Replugged;       // something was plugged in or out: ask for the names again
     static void Judge(string id, string key) {
         HashSet<string> s;
         if (Keyboards.Contains(id)) return;
@@ -160,11 +148,10 @@ static class Intercept {
         Dbg.W("keyboard, not a mouse: " + id);
         if (KeyboardFound != null) KeyboardFound(id);
     }
-    public static readonly HashSet<string> MouseVidPids = new HashSet<string>();
     public static readonly HashSet<string> Disabled = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // switched off by the user
-    static string VidPid(string id) {
-        // USB: VID_1532&PID_00A8, Bluetooth: VID&00021532_PID&00A8
-        var m = System.Text.RegularExpressions.Regex.Match(id.ToUpperInvariant(), "VID[_&](?:[0-9A-F]{4}(?=[0-9A-F]{4}[_&]))?([0-9A-F]{4}).*?PID[_&]([0-9A-F]{4})");
+    public static string VidPid(string id) {
+        // USB: VID_1532&PID_00A8, Bluetooth: VID&00021532_PID&00A8 or VID&021532_PID&00A8
+        var m = System.Text.RegularExpressions.Regex.Match(id.ToUpperInvariant(), "VID[_&](?:[0-9A-F]{4}|[0-9A-F]{2})?([0-9A-F]{4})[_&].*?PID[_&]([0-9A-F]{4})");
         return m.Success ? "VID_" + m.Groups[1].Value + "&PID_" + m.Groups[2].Value : null;
     }
     static readonly string[] receivers = { "VID_046D&PID_C52B", "VID_046D&PID_C534", "VID_046D&PID_C548", "VID_046D&PID_C52F", "VID_046D&PID_C531",
@@ -188,7 +175,7 @@ static class Intercept {
         Status = "ok"; running = true;
         // a keyboard device with the same VID/PID as a mouse is that mouse's button keypad -> switch it on by itself
         // (not wireless receivers that also serve a real keyboard)
-        FindMice(); Dbg.W("interception ok, enabled: " + string.Join(", ", Enabled));
+        Dbg.W("interception ok, enabled: " + string.Join(", ", Enabled));
         interception_set_filter(ctx, keyboards, 0xFFFF);
         var t = new Thread(Loop) { IsBackground = true, Priority = ThreadPriority.Highest, Name = "interception" };
         t.Start();
@@ -210,14 +197,14 @@ static class Intercept {
             if (interception_receive(ctx, dev, ref st, 1) <= 0) continue;
             bool handled = false;
             try {
+                if (Replugged) { Replugged = false; ids.Clear(); }
                 string id = Id(dev);
                 Dbg.W("keypad " + id + " code " + st.code.ToString("X2") + " state " + st.state + " enabled " + Enabled.Contains(id));
                 KeyDef pk;
                 if ((st.state & 0x5) == 0 && Keys2.ByScan.TryGetValue(st.code | ((st.state & 0x2) != 0 ? 0x100 : 0), out pk) && !Keys2.Modifiers.Contains(pk.Name)) Judge(id, pk.Name);
-                if (!OfMouse(id) && asked.Add(id)) FindMice();       // a mouse plugged in after the start
                 if (!OfMouse(id)) { interception_send(ctx, dev, ref st, 1); continue; }     // a keyboard: let it through, nothing more
                 if (DeviceSeen != null && (st.state & 1) == 0) DeviceSeen(id);
-                if (!Enabled.Contains(id) && !Disabled.Contains(id) && MouseVidPids.Contains(VidPid(id) ?? "-")) {
+                if (!Enabled.Contains(id) && !Disabled.Contains(id) && !receivers.Contains(VidPid(id))) {
                     Enabled.Add(id); if (AutoEnabled != null) AutoEnabled(id);
                 }
                 if (Enabled.Contains(id)) {
@@ -231,14 +218,64 @@ static class Intercept {
         }
         interception_destroy_context(ctx);
     }
-    public static string Pretty(string id) {
-        // HID\VID_1532&PID_00A8&MI_01 -> "Razer (1532:00A8)"
-        string vp = VidPid(id), vid = vp == null ? null : vp.Substring(4, 4), pid = vp == null ? null : vp.Substring(13, 4);
+    /// VID_1532&PID_00A8 -> "Razer (1532:00A8)"
+    public static string Pretty(string vp) {
+        string vid = vp.Substring(4, 4), v;
         var vendors = new Dictionary<string, string> { {"1532", "Razer"}, {"046D", "Logitech"}, {"1B1C", "Corsair"}, {"1038", "SteelSeries"},
             {"0B05", "ASUS"}, {"258A", "Redragon"}, {"1E7D", "ROCCAT"}, {"3367", "Endgame Gear"}, {"093A", "Pixart"} };
-        string v;
-        if (vid == null) return id;
-        return (vendors.TryGetValue(vid, out v) ? v : "USB") + " (" + vid + ":" + (pid ?? "?") + ")";
+        return (vendors.TryGetValue(vid, out v) ? v : "USB") + " (" + vid + ":" + vp.Substring(13, 4) + ")";
+    }
+}
+
+// What is a mouse? The one that moves the pointer. Many keyboards also call themselves a mouse, but they never do that.
+// Windows tells which device a movement comes from (raw input). It is only asked for a moment at a time, so it costs nothing while you play.
+static class Mice {
+    [StructLayout(LayoutKind.Sequential)] struct RID { public ushort page, usage; public uint flags; public IntPtr target; }
+    [DllImport("user32.dll", SetLastError = true)] static extern bool RegisterRawInputDevices(RID[] d, uint n, uint size);
+    [DllImport("user32.dll")] static extern uint GetRawInputData(IntPtr h, uint cmd, byte[] data, ref uint size, uint header);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint GetRawInputDeviceInfo(IntPtr dev, uint cmd, StringBuilder data, ref uint size);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateFile(string f, uint access, uint share, IntPtr sec, uint how, uint flags, IntPtr t);
+    [DllImport("hid.dll", CharSet = CharSet.Unicode)] static extern bool HidD_GetProductString(IntPtr h, StringBuilder s, int bytes);
+
+    static volatile Dictionary<string, string> known = new Dictionary<string, string>();       // VID_…&PID_… -> name; replaced, never changed
+    static readonly HashSet<IntPtr> done = new HashSet<IntPtr>();       // devices already looked at
+    static readonly byte[] buf = new byte[256];
+    static bool on;
+    public static Dictionary<string, string> Known { get { return known; } }
+    public static bool Is(string vp) { return known.ContainsKey(vp); }
+    public static void Add(string vp, string name) { known = new Dictionary<string, string>(known) { { vp, name } }; }
+
+    public static void Listen(IntPtr window, bool want) {
+        if (want == on) return;
+        done.Clear();
+        var r = new[] { new RID { page = 1, usage = 2, flags = want ? 0x100u : 0x1u, target = want ? window : IntPtr.Zero } };      // INPUTSINK | REMOVE
+        on = RegisterRawInputDevices(r, 1, (uint)Marshal.SizeOf(typeof(RID))) ? want : on;
+        Dbg.W("listening for mice: " + on);
+    }
+    public static void Forget() { done.Clear(); }
+    /// A WM_INPUT message. Returns the VID/PID of a mouse that has not been seen before.
+    public static string Moved(IntPtr lParam) {
+        uint n = (uint)buf.Length, head = (uint)(8 + 2 * IntPtr.Size);
+        uint got = GetRawInputData(lParam, 0x10000003, buf, ref n, head);
+        if (got == uint.MaxValue || got < head + 20 || BitConverter.ToUInt32(buf, 0) != 0) return null;
+        var dev = new IntPtr(IntPtr.Size == 8 ? BitConverter.ToInt64(buf, 8) : BitConverter.ToInt32(buf, 8));
+        if (dev == IntPtr.Zero || done.Contains(dev)) return null;                                       // made by a program, or known
+        if (BitConverter.ToInt32(buf, (int)head + 12) == 0 && BitConverter.ToInt32(buf, (int)head + 16) == 0) return null;      // no movement
+        done.Add(dev);
+        uint len = 512; var sb = new StringBuilder(512);
+        if (GetRawInputDeviceInfo(dev, 0x20000007, sb, ref len) == uint.MaxValue) return null;
+        string path = sb.ToString(), vp = Intercept.VidPid(path);
+        Dbg.W("moved the pointer: " + path);
+        if (vp == null || Is(vp)) return null;
+        Add(vp, Product(path) ?? Intercept.Pretty(vp));
+        return vp;
+    }
+    static string Product(string path) {
+        IntPtr h = CreateFile(path, 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+        if (h == new IntPtr(-1)) return null;
+        try { var s = new StringBuilder(128); return HidD_GetProductString(h, s, 254) && s.ToString().Trim().Length > 2 ? s.ToString().Trim() : null; }
+        catch (Exception) { return null; }
+        finally { Native.CloseHandle(h); }
     }
 }
 

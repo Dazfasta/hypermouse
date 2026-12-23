@@ -148,11 +148,12 @@ class MainForm : Form {
         Engine.ProfileChanged = (p, exe) => { try { BeginInvoke(new Action(() => OnActiveProfile(p, exe))); } catch (Exception) { } };
         Engine.NextProfileRequested = () => { try { BeginInvoke(new Action(NextProfile)); } catch (Exception) { } };
         Intercept.KeyboardFound = id => { try { BeginInvoke(new Action(() => KeyboardFound(id))); } catch (Exception) { } };
-        if (Intercept.IsKeyboard(SeenKeys())) { ForgetKeys(); SaveQuiet(); }     // filled by a keyboard before 1.2.2
+        look.Tick += (s, e) => { if (Form.ActiveForm != this) { look.Stop(); Mice.Listen(Handle, false); } };
+        if (Model.Setting("mice") == null) { ForgetKeys(); Model.Settings["mice"] = new List<object>(); SaveQuiet(); }     // before 1.2.3 a keyboard may have filled the list
         Intercept.DeviceSeen = id => { try { BeginInvoke(new Action(() => KeypadSeen(id))); } catch (Exception) { } };
         Intercept.AutoEnabled = id => { try { BeginInvoke(new Action(() => {
             Model.Settings["keypads"] = Intercept.Enabled.Cast<object>().ToList(); SaveQuiet();
-            ShowToast(Tr.F("Found mouse: {}", Intercept.Pretty(id))); if (tab != "buttons") Rebuild();
+            if (tab != "buttons") Rebuild();
         })); } catch (Exception) { } };
         FormClosing += (s, e) => {
             if (e.CloseReason == CloseReason.UserClosing && !exiting) {
@@ -165,7 +166,8 @@ class MainForm : Form {
         };
     }
     bool exiting;
-    protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Th.TitleBar(this); RegisterStopKey(); }
+    protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Th.TitleBar(this); RegisterStopKey(); LookForMice(); }
+    protected override void OnActivated(EventArgs e) { base.OnActivated(e); LookForMice(); }
 
     // ---------------- tray ----------------
     void BuildTray() {
@@ -242,6 +244,8 @@ class MainForm : Form {
     }
     protected override void WndProc(ref Message m) {
         if (m.Msg == 0x0312 && m.WParam.ToInt32() == HotkeyId) ToggleEnabled();
+        if (m.Msg == 0x00FF) MouseMoved(m.LParam);                                                   // WM_INPUT
+        if (m.Msg == 0x0219) { Intercept.Replugged = true; Mice.Forget(); LookForMice(); }          // WM_DEVICECHANGE
         base.WndProc(ref m);
     }
 
@@ -557,22 +561,14 @@ class MainForm : Form {
         Heading(Tr.T("Mice"));
         if (Intercept.Status == "ok") {
             Desc(Tr.T("Normal mouse buttons work on every mouse. For side buttons 1–12, switch on your mouse's side keypad here. Press a side button to make it show up."));
-            var mine = seenKeypads.Where(Intercept.OfMouse).ToList();     // never a keyboard
-            if (mine.Count == 0) AddRow(Tr.T("Press a button on your mouse (or scroll) and it shows up here."), null);
-            foreach (var id in mine) {
-                string idc = id;
-                AddRow(Intercept.Pretty(id), id).Add(Switch(Intercept.Enabled.Contains(id), on => {
-                    if (on) { Intercept.Enabled.Add(idc); Intercept.Disabled.Remove(idc); } else { Intercept.Enabled.Remove(idc); Intercept.Disabled.Add(idc); }
-                    Model.Settings["keypads"] = Intercept.Enabled.Cast<object>().ToList();
-                    Model.Settings["keypads_off"] = Intercept.Disabled.Cast<object>().ToList(); Persist(Tr.T("Mice updated"));
-                }));
-            }
+            MouseRows();
         } else {
             Desc(Tr.T("Normal mouse buttons, the wheel and back/forward work on every mouse without anything extra.") + " " +
                  Tr.T("Side buttons 1–12 (MMO mice) need the free Interception driver on Windows.") + " " +
                  Tr.T("Hypermouse can install it for you (needs administrator rights and a restart)."));
             var l = Th.Button(Tr.T("Install…"), true);
             l.Click += (s, e) => InstallInterception(l);
+            MouseRows();
             AddRow("Interception", Intercept.Status == "nodriver" ? Tr.T("Restart Windows to finish the installation") : Tr.T("Not installed")).Add(l);
         }
 
@@ -701,6 +697,28 @@ class MainForm : Form {
         Model.Settings["keypads"] = Intercept.Enabled.Cast<object>().ToList();
         Model.Settings["keyboards"] = Intercept.Keyboards.Cast<object>().ToList(); SaveQuiet();
         if (tab == "buttons" || tab == "settings") Rebuild();
+    }
+    /// One row for each mouse. Those with a keypad on the side get a switch for it.
+    void MouseRows() {
+        if (Mice.Known.Count == 0) AddRow(Tr.T("Move a mouse to make it show up."), null);
+        foreach (var m in Mice.Known.OrderBy(x => x.Value)) {
+            var row = AddRow(m.Value, m.Key.Substring(4, 4) + ":" + m.Key.Substring(13, 4));
+            var pads = Intercept.Status == "ok" ? seenKeypads.Where(x => Intercept.VidPid(x) == m.Key && Intercept.OfMouse(x)).ToList() : new List<string>();
+            if (pads.Count > 0) row.Add(Switch(pads.Any(Intercept.Enabled.Contains), on => {
+                foreach (var id in pads) { if (on) { Intercept.Enabled.Add(id); Intercept.Disabled.Remove(id); } else { Intercept.Enabled.Remove(id); Intercept.Disabled.Add(id); } }
+                Model.Settings["keypads"] = Intercept.Enabled.Cast<object>().ToList();
+                Model.Settings["keypads_off"] = Intercept.Disabled.Cast<object>().ToList(); Persist(Tr.T("Mice updated"));
+            }));
+        }
+    }
+    // Which devices move the pointer? Asked while the window is in front, and for a moment after the start and when something is plugged in.
+    readonly System.Windows.Forms.Timer look = new System.Windows.Forms.Timer { Interval = 30000 };
+    void LookForMice() { if (!IsHandleCreated) return; Mice.Listen(Handle, true); look.Stop(); look.Start(); }
+    void MouseMoved(IntPtr data) {
+        string vp = Mice.Moved(data);
+        if (vp == null) return;
+        Model.Settings["mice"] = Mice.Known.Select(x => (object)(x.Key + "|" + x.Value)).ToList(); SaveQuiet();
+        ShowToast(Tr.F("Found mouse: {}", Mice.Known[vp])); if (tab == "settings") Rebuild();
     }
     void KeypadSeen(string id) {
         if (seenKeypads.Contains(id) || Intercept.Keyboards.Contains(id)) return;
@@ -1169,6 +1187,7 @@ static class Program {
             Model.Load(); Th.Apply();
             foreach (var o in J.L(Model.Setting("keypads")) ?? new List<object>()) if (J.S(o) != null) Intercept.Enabled.Add(J.S(o));
             foreach (var o in J.L(Model.Setting("keyboards")) ?? new List<object>()) if (J.S(o) != null) Intercept.Keyboards.Add(J.S(o));
+            foreach (var o in J.L(Model.Setting("mice")) ?? new List<object>()) { var p = (J.S(o) ?? "").Split(new[] { '|' }, 2); if (p.Length == 2 && p[0].Length == 17 && !Mice.Is(p[0])) Mice.Add(p[0], p[1]); }
             foreach (var o in J.L(Model.Setting("keypads_off")) ?? new List<object>()) if (J.S(o) != null) Intercept.Disabled.Add(J.S(o));
             Intercept.Start();
             var f = new MainForm();
