@@ -88,7 +88,7 @@ Interception driver – Hypermouse offers to install it under **Settings → Mic
 
 ### macOS 13 or newer (Apple silicon and Intel)
 
-1. Download **[Hypermouse-macOS.zip](https://github.com/Dazfasta/hypermouse/releases/download/v1.2.3/Hypermouse-macOS.zip)**, unzip it and move **Hypermouse** to **Applications**.
+1. Download **[Hypermouse-macOS.zip](https://github.com/Dazfasta/hypermouse/releases/latest/download/Hypermouse-macOS.zip)**, unzip it and move **Hypermouse** to **Applications**.
 2. The app is not notarized yet: the first time, **right-click → Open → Open**
    (or System Settings → Privacy & Security → **Open Anyway**).
 3. Allow Hypermouse under **System Settings → Privacy & Security → Accessibility**,
