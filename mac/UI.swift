@@ -67,11 +67,17 @@ final class AppState: ObservableObject {
             }
         }
     }
+    /// Keys that no profile uses leave the list. A real mouse button comes back when it is pressed.
+    func forgetKeys() {
+        var used = Set<String>()
+        for p in Model.profiles { for lay in ["binds", "binds_shift"] { if let b = p[lay] as? [String: Any] { used.formUnion(b.keys) } } }
+        Model.settings["seen_buttons"] = seen.filter { !$0.hasPrefix("KEY_") || used.contains($0) }
+    }
     private var flashTimer: Timer?
     func seenButton(_ src: String) {
         if !Model.isFixed(src) || Model.extra.dropFirst(7).contains(where: { $0.0 == src }) || Model.sources.contains(src) {
             var s = seen
-            if !s.contains(src) {
+            if !s.contains(src), NSApp.isActive || !src.hasPrefix("KEY_") {
                 s.append(src); Model.settings["seen_buttons"] = s; saveQuiet()
                 if !Model.isFixed(src) || Model.sources.contains(src) { show(Tr.f("New button: {}", Model.sourceLabel(src))) }
             }
@@ -917,6 +923,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         Hotkey.register(Model.setS("stop_key"))
         Keypad.shared.enabled = Set((Model.settings["keypads"] as? [Any] ?? []).compactMap { $0 as? String })
         Keypad.shared.disabled = Set((Model.settings["keypads_off"] as? [Any] ?? []).compactMap { $0 as? String })
+        Keypad.shared.keyboards = Set((Model.settings["keyboards"] as? [Any] ?? []).compactMap { $0 as? String })
+        if Keypad.isKeyboard(Set(AppState.shared.seen.filter { $0.hasPrefix("KEY_") })) { AppState.shared.forgetKeys(); AppState.shared.saveQuiet() }     // filled by a keyboard before 1.2.2
+        Keypad.shared.onKeyboard = { _ in
+            AppState.shared.forgetKeys(); Engine.releaseAll()
+            Model.settings["keypads"] = Array(Keypad.shared.enabled); Model.settings["keyboards"] = Array(Keypad.shared.keyboards); AppState.shared.saveQuiet()
+        }
         Keypad.shared.onAuto = { id in
             Model.settings["keypads"] = Array(Keypad.shared.enabled); AppState.shared.saveQuiet()
             AppState.shared.show(Tr.f("Found mouse: {}", id))

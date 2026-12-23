@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.2
+
+- **Only mice, never a keyboard** (Windows, macOS). Some keyboards and wireless receivers also say that they are a mouse,
+  and every key you typed could end up in the list as "Mouse key …". Hypermouse now finds that out by itself, and the
+  keys leave the list. Buttons you have set up stay.
+- Windows: ordinary keyboards are no longer listed under Mice in the settings
+- Windows: mice with side buttons over Bluetooth, and mice plugged in after the start, are found too
+
 ## 1.2.1
 
 - **Italian** in the app on Linux, Windows and macOS. Thanks to TurboTommy95!

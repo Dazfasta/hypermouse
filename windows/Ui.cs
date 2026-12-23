@@ -147,6 +147,8 @@ class MainForm : Form {
         Engine.ButtonSeen = src => { try { BeginInvoke(new Action(() => Flash(src))); } catch (Exception) { } };
         Engine.ProfileChanged = (p, exe) => { try { BeginInvoke(new Action(() => OnActiveProfile(p, exe))); } catch (Exception) { } };
         Engine.NextProfileRequested = () => { try { BeginInvoke(new Action(NextProfile)); } catch (Exception) { } };
+        Intercept.KeyboardFound = id => { try { BeginInvoke(new Action(() => KeyboardFound(id))); } catch (Exception) { } };
+        if (Intercept.IsKeyboard(SeenKeys())) { ForgetKeys(); SaveQuiet(); }     // filled by a keyboard before 1.2.2
         Intercept.DeviceSeen = id => { try { BeginInvoke(new Action(() => KeypadSeen(id))); } catch (Exception) { } };
         Intercept.AutoEnabled = id => { try { BeginInvoke(new Action(() => {
             Model.Settings["keypads"] = Intercept.Enabled.Cast<object>().ToList(); SaveQuiet();
@@ -447,7 +449,7 @@ class MainForm : Form {
     readonly Dictionary<Row, System.Windows.Forms.Timer> fades = new Dictionary<Row, System.Windows.Forms.Timer>();
     readonly ToolTip tip = new ToolTip();
     void Flash(string src) {
-        if (!Model.Fixed(src) && !SeenKeys().Contains(src)) {   // a new button the mouse sends as a key
+        if (!Model.Fixed(src) && !SeenKeys().Contains(src) && ActiveForm != null) {   // a new button the mouse sends as a key
             var l = SeenKeys(); l.Add(src); Model.Settings["seen_keys"] = l.Cast<object>().ToList(); SaveQuiet();
             ShowToast(Tr.F("New button: {}", Model.SourceLabel(src)));
             if (tab == "buttons") Rebuild();
@@ -555,8 +557,9 @@ class MainForm : Form {
         Heading(Tr.T("Mice"));
         if (Intercept.Status == "ok") {
             Desc(Tr.T("Normal mouse buttons work on every mouse. For side buttons 1–12, switch on your mouse's side keypad here. Press a side button to make it show up."));
-            if (seenKeypads.Count == 0) AddRow(Tr.T("Press a button on your mouse (or scroll) and it shows up here."), null);
-            foreach (var id in seenKeypads.ToList()) {
+            var mine = seenKeypads.Where(Intercept.OfMouse).ToList();     // never a keyboard
+            if (mine.Count == 0) AddRow(Tr.T("Press a button on your mouse (or scroll) and it shows up here."), null);
+            foreach (var id in mine) {
                 string idc = id;
                 AddRow(Intercept.Pretty(id), id).Add(Switch(Intercept.Enabled.Contains(id), on => {
                     if (on) { Intercept.Enabled.Add(idc); Intercept.Disabled.Remove(idc); } else { Intercept.Enabled.Remove(idc); Intercept.Disabled.Add(idc); }
@@ -686,8 +689,21 @@ class MainForm : Form {
         }
     }
 
+    // Keys that no profile uses leave the list. A real mouse button comes back when it is pressed.
+    void ForgetKeys() {
+        var used = new HashSet<string>();
+        foreach (var o in Model.Profiles) foreach (var lay in new[] { "binds", "binds_shift" }) { var b = J.D(J.Get(J.D(o), lay)); if (b != null) used.UnionWith(b.Keys); }
+        Model.Settings["seen_keys"] = SeenKeys().Where(used.Contains).Cast<object>().ToList();
+    }
+    void KeyboardFound(string id) {
+        seenKeypads.Remove(id); ForgetKeys();
+        Model.Settings["seen_keypads"] = seenKeypads.Cast<object>().ToList();
+        Model.Settings["keypads"] = Intercept.Enabled.Cast<object>().ToList();
+        Model.Settings["keyboards"] = Intercept.Keyboards.Cast<object>().ToList(); SaveQuiet();
+        if (tab == "buttons" || tab == "settings") Rebuild();
+    }
     void KeypadSeen(string id) {
-        if (seenKeypads.Contains(id)) return;
+        if (seenKeypads.Contains(id) || Intercept.Keyboards.Contains(id)) return;
         seenKeypads.Add(id);
         Model.Settings["seen_keypads"] = seenKeypads.Cast<object>().ToList(); SaveQuiet();
         if (tab == "settings") Rebuild();
@@ -1152,6 +1168,7 @@ static class Program {
             if (args.Contains("--debug")) Dbg.File_ = Path.Combine(Path.GetTempPath(), "hypermouse-debug.log");
             Model.Load(); Th.Apply();
             foreach (var o in J.L(Model.Setting("keypads")) ?? new List<object>()) if (J.S(o) != null) Intercept.Enabled.Add(J.S(o));
+            foreach (var o in J.L(Model.Setting("keyboards")) ?? new List<object>()) if (J.S(o) != null) Intercept.Keyboards.Add(J.S(o));
             foreach (var o in J.L(Model.Setting("keypads_off")) ?? new List<object>()) if (J.S(o) != null) Intercept.Disabled.Add(J.S(o));
             Intercept.Start();
             var f = new MainForm();

@@ -126,12 +126,49 @@ static class Intercept {
     public static readonly HashSet<string> Enabled = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     public static Action<string> DeviceSeen;
     public static Action<string> AutoEnabled;
+    // A keyboard or receiver may also call itself a mouse. What is typed on it tells the two apart.
+    public static readonly HashSet<string> Keyboards = new HashSet<string>(StringComparer.OrdinalIgnoreCase);  // found to be real keyboards
+    public static Action<string> KeyboardFound;
+    static readonly Dictionary<string, HashSet<string>> pressed = new Dictionary<string, HashSet<string>>();
+    /// More keys than any mouse has, or ordinary typing.
+    public static bool IsKeyboard(ICollection<string> keys) {
+        int letters = keys.Count(k => k.Length == 5 && k[4] >= 'A' && k[4] <= 'Z');
+        return keys.Count > 20 || (letters >= 4 && keys.Contains("KEY_SPACE") && (keys.Contains("KEY_BACKSPACE") || keys.Contains("KEY_ENTER")));
+    }
+    // Only devices that belong to a mouse: same maker and model number as something that moves the pointer.
+    static volatile HashSet<string> allMice = new HashSet<string>();        // replaced, never changed: the window reads it too
+    static readonly HashSet<string> asked = new HashSet<string>();
+    public static bool OfMouse(string id) { var vp = VidPid(id); return vp != null && !Keyboards.Contains(id) && allMice.Contains(vp); }
+    static void FindMice() {
+        var found = new HashSet<string>(allMice);
+        for (int m = 11; m <= 20; m++) {
+            ids.Remove(m);
+            string id = Id(m).ToUpperInvariant(), vp = VidPid(id);
+            if (id.StartsWith("DEVICE") || vp == null) continue;
+            found.Add(vp);
+            if (!receivers.Contains(vp)) MouseVidPids.Add(vp);
+        }
+        allMice = found;
+    }
+    static void Judge(string id, string key) {
+        HashSet<string> s;
+        if (Keyboards.Contains(id)) return;
+        if (!pressed.TryGetValue(id, out s)) pressed[id] = s = new HashSet<string>();
+        if (!s.Add(key) || !IsKeyboard(s)) return;
+        Keyboards.Add(id); pressed.Remove(id);
+        if (Enabled.Remove(id)) Engine.ReleaseAll();
+        Dbg.W("keyboard, not a mouse: " + id);
+        if (KeyboardFound != null) KeyboardFound(id);
+    }
     public static readonly HashSet<string> MouseVidPids = new HashSet<string>();
     public static readonly HashSet<string> Disabled = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // switched off by the user
     static string VidPid(string id) {
-        string u = id.ToUpperInvariant(); int v = u.IndexOf("VID_"), p = u.IndexOf("PID_");
-        return v >= 0 && p >= 0 && v + 8 <= u.Length && p + 8 <= u.Length ? u.Substring(v, 8) + "&" + u.Substring(p, 8) : null;
+        // USB: VID_1532&PID_00A8, Bluetooth: VID&00021532_PID&00A8
+        var m = System.Text.RegularExpressions.Regex.Match(id.ToUpperInvariant(), "VID[_&](?:[0-9A-F]{4}(?=[0-9A-F]{4}[_&]))?([0-9A-F]{4}).*?PID[_&]([0-9A-F]{4})");
+        return m.Success ? "VID_" + m.Groups[1].Value + "&PID_" + m.Groups[2].Value : null;
     }
+    static readonly string[] receivers = { "VID_046D&PID_C52B", "VID_046D&PID_C534", "VID_046D&PID_C548", "VID_046D&PID_C52F", "VID_046D&PID_C531",
+        "VID_046D&PID_C539", "VID_046D&PID_C53A", "VID_046D&PID_C541", "VID_046D&PID_C545", "VID_046D&PID_C547" };     // may also serve a real keyboard
     static readonly Dictionary<int, string> ids = new Dictionary<int, string>();
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr LoadLibrary(string path);
@@ -151,13 +188,7 @@ static class Intercept {
         Status = "ok"; running = true;
         // a keyboard device with the same VID/PID as a mouse is that mouse's button keypad -> switch it on by itself
         // (not wireless receivers that also serve a real keyboard)
-        var receivers = new[] { "VID_046D&PID_C52B", "VID_046D&PID_C534", "VID_046D&PID_C548", "VID_046D&PID_C52F", "VID_046D&PID_C531",
-                                "VID_046D&PID_C539", "VID_046D&PID_C53A", "VID_046D&PID_C541", "VID_046D&PID_C545", "VID_046D&PID_C547" };
-        for (int m = 11; m <= 20; m++) {
-            string id = Id(m).ToUpperInvariant(); string vp = VidPid(id);
-            if (id.StartsWith("DEVICE") || vp == null || receivers.Contains(vp)) continue;
-            MouseVidPids.Add(vp);
-        } Dbg.W("interception ok, enabled: " + string.Join(", ", Enabled));
+        FindMice(); Dbg.W("interception ok, enabled: " + string.Join(", ", Enabled));
         interception_set_filter(ctx, keyboards, 0xFFFF);
         var t = new Thread(Loop) { IsBackground = true, Priority = ThreadPriority.Highest, Name = "interception" };
         t.Start();
@@ -181,6 +212,10 @@ static class Intercept {
             try {
                 string id = Id(dev);
                 Dbg.W("keypad " + id + " code " + st.code.ToString("X2") + " state " + st.state + " enabled " + Enabled.Contains(id));
+                KeyDef pk;
+                if ((st.state & 0x5) == 0 && Keys2.ByScan.TryGetValue(st.code | ((st.state & 0x2) != 0 ? 0x100 : 0), out pk) && !Keys2.Modifiers.Contains(pk.Name)) Judge(id, pk.Name);
+                if (!OfMouse(id) && asked.Add(id)) FindMice();       // a mouse plugged in after the start
+                if (!OfMouse(id)) { interception_send(ctx, dev, ref st, 1); continue; }     // a keyboard: let it through, nothing more
                 if (DeviceSeen != null && (st.state & 1) == 0) DeviceSeen(id);
                 if (!Enabled.Contains(id) && !Disabled.Contains(id) && MouseVidPids.Contains(VidPid(id) ?? "-")) {
                     Enabled.Add(id); if (AutoEnabled != null) AutoEnabled(id);
@@ -198,16 +233,12 @@ static class Intercept {
     }
     public static string Pretty(string id) {
         // HID\VID_1532&PID_00A8&MI_01 -> "Razer (1532:00A8)"
-        string u = id.ToUpperInvariant();
-        string vid = Between(u, "VID_", 4), pid = Between(u, "PID_", 4);
+        string vp = VidPid(id), vid = vp == null ? null : vp.Substring(4, 4), pid = vp == null ? null : vp.Substring(13, 4);
         var vendors = new Dictionary<string, string> { {"1532", "Razer"}, {"046D", "Logitech"}, {"1B1C", "Corsair"}, {"1038", "SteelSeries"},
             {"0B05", "ASUS"}, {"258A", "Redragon"}, {"1E7D", "ROCCAT"}, {"3367", "Endgame Gear"}, {"093A", "Pixart"} };
         string v;
         if (vid == null) return id;
         return (vendors.TryGetValue(vid, out v) ? v : "USB") + " (" + vid + ":" + (pid ?? "?") + ")";
-    }
-    static string Between(string s, string key, int len) {
-        int i = s.IndexOf(key); return i >= 0 && i + key.Length + len <= s.Length ? s.Substring(i + key.Length, len) : null;
     }
 }
 

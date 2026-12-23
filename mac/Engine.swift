@@ -105,6 +105,15 @@ final class Keypad {
     var mouseIds = Set<String>()
     var onSeen: ((String, String) -> Void)?    // id, product name
     var onAuto: ((String) -> Void)?
+    // A keyboard or receiver may also call itself a mouse. What is typed on it tells the two apart.
+    var keyboards = Set<String>()                       // found to be real keyboards
+    var onKeyboard: ((String) -> Void)?
+    private var pressed = [String: Set<String>]()
+    /// More keys than any mouse has, or ordinary typing.
+    static func isKeyboard(_ keys: Set<String>) -> Bool {
+        let letters = keys.filter { $0.count == 5 && $0.last!.isLetter }.count
+        return keys.count > 20 || (letters >= 4 && keys.contains("KEY_SPACE") && (keys.contains("KEY_BACKSPACE") || keys.contains("KEY_ENTER")))
+    }
     private let lock = NSLock()
     private var pending = [(name: String, down: Bool, t: Double)]()
     static let receivers: Set<String> = ["046d:c52b", "046d:c534", "046d:c548", "046d:c52f", "046d:c531", "046d:c539", "046d:c53a",
@@ -168,7 +177,13 @@ final class Keypad {
         let id = Keypad.id(dev)
         let down = IOHIDValueGetIntegerValue(v) != 0
         lock.lock()
-        if down, !enabled.contains(id), !disabled.contains(id), mouseIds.contains(id) {
+        var found = false
+        if down, mouseIds.contains(id) || enabled.contains(id), !keyboards.contains(id) {
+            pressed[id, default: []].insert(name)
+            if Keypad.isKeyboard(pressed[id]!) { keyboards.insert(id); pressed[id] = nil; enabled.remove(id); pending.removeAll(); found = true }
+        }
+        if found { let cb = onKeyboard; DispatchQueue.main.async { cb?(id) } }
+        if down, !keyboards.contains(id), !enabled.contains(id), !disabled.contains(id), mouseIds.contains(id) {
             enabled.insert(id); let cb = onAuto; lock.unlock(); DispatchQueue.main.async { cb?(id) }; lock.lock()
         }
         let use = enabled.contains(id)
