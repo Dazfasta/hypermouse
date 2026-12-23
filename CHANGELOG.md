@@ -1,5 +1,10 @@
 # Changelog
 
+## Next version
+
+- **Dark mode is one simple choice:** follow the device, on or off
+- Clearer Swedish texts
+
 ## 1.2.5
 
 - **Donate is easy to find:** a button right under the tabs, on every page, on Linux, Windows and macOS

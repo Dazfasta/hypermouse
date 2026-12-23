@@ -108,10 +108,9 @@ Pulsante aggiuntivo (avanti)
 Pulsante aggiuntivo (indietro)
 Pulsante aggiuntivo (attività)
 Aspetto
-Segui il sistema
-Chiaro
-Scuro
-Tema
+Come il dispositivo
+Attivato
+Modalità scura
 Lingua
 La modifica avrà effetto alla prossima apertura di Hypermouse
 Generali
@@ -310,7 +309,7 @@ Scegli il profilo da modificare
 Fai clic, poi premi il pulsante del mouse da usare per Hypershift
 Azioni normali dei pulsanti
 Azioni dei pulsanti mentre tieni premuto Hypershift
-Aspetto chiaro o scuro
+L'aspetto di questa finestra. Come il dispositivo: scura quando il resto del computer è scuro
 Breve notifica all’apertura di un programma con un profilo dedicato
 Valore iniziale per le nuove assegnazioni
 Servizio in background che gestisce i pulsanti del mouse

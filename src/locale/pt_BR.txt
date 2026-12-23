@@ -108,10 +108,9 @@ Botão extra (avançar)
 Botão extra (voltar)
 Botão extra (tarefa)
 Aparência
-Seguir o sistema
-Claro
-Escuro
-Tema
+Como no dispositivo
+Ligado
+Modo escuro
 Idioma
 Vale na próxima vez que você abrir o Hypermouse
 Geral
@@ -310,7 +309,7 @@ Escolha qual perfil editar
 Clique e aperte o botão que será o Hypershift
 O que os botões fazem normalmente
 O que os botões fazem enquanto você segura o Hypershift
-Visual claro ou escuro
+O aspecto desta janela. Como no dispositivo: escura quando o resto do computador está escuro
 Uma mensagem curta ao abrir um programa com perfil próprio
 Valor inicial para novas atribuições
 A parte em segundo plano que faz os botões funcionarem

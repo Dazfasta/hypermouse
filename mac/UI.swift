@@ -734,13 +734,13 @@ struct SettingsPage: View {
         let _ = st.rev
         Form {
             Section(T("Appearance")) {
-                Picker(T("Theme"), selection: Binding(get: { Model.setS("theme") ?? "system" }, set: { Model.settings["theme"] = $0; st.saveQuiet(); applyTheme() })) {
-                    Text(T("Follow system")).tag("system"); Text(T("Light")).tag("light"); Text(T("Dark")).tag("dark")
+                Picker(T("Dark mode"), selection: Binding(get: { Model.setS("theme") ?? "system" }, set: { Model.settings["theme"] = $0; st.saveQuiet(); applyTheme() })) {
+                    Text(T("Follow the device")).tag("system"); Text(T("On")).tag("dark"); Text(T("Off")).tag("light")
                 }
                 Picker(T("Language"), selection: Binding(get: { Model.setS("language") ?? "system" }, set: { v in
                     Model.settings["language"] = v; st.saveQuiet(); Tr.set(v); st.lang = Tr.lang; MenuBar.shared.build()
                 })) {
-                    Text(T("Follow system")).tag("system")
+                    Text(T("Follow the device")).tag("system")
                     ForEach(Strings.names, id: \.0) { Text($0.1).tag($0.0) }
                 }
             }

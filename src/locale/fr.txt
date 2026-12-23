@@ -108,10 +108,9 @@ Bouton extra (suivant)
 Bouton extra (précédent)
 Bouton extra (tâche)
 Apparence
-Suivre le système
-Clair
-Sombre
-Thème
+Comme l'appareil
+Activé
+Mode sombre
 Langue
 S'applique à la prochaine ouverture de Hypermouse
 Général
@@ -310,7 +309,7 @@ Choisis le profil à modifier
 Clique, puis appuie sur le bouton qui servira de Hypershift
 Ce que font les boutons normalement
 Ce que font les boutons pendant que tu maintiens Hypershift
-Apparence claire ou sombre
+L'aspect de cette fenêtre. Comme l'appareil : sombre quand le reste de l'ordinateur est sombre
 Un court message quand tu ouvres un programme qui a son profil
 Valeur de départ pour les nouvelles affectations
 La partie en arrière-plan qui fait marcher les boutons

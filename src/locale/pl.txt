@@ -108,10 +108,9 @@ Dodatkowy przycisk (dalej)
 Dodatkowy przycisk (wstecz)
 Dodatkowy przycisk (zadanie)
 Wygląd
-Zgodnie z systemem
-Jasny
-Ciemny
-Motyw
+Jak na urządzeniu
+Wł.
+Tryb ciemny
 Język
 Zacznie działać przy następnym otwarciu Hypermouse
 Ogólne
@@ -310,7 +309,7 @@ Wybierz profil do edycji
 Kliknij, a potem naciśnij przycisk Hypershift
 Co przyciski robią normalnie
 Co robią przyciski, gdy trzymasz Hypershift
-Jasny lub ciemny wygląd
+Wygląd tego okna. Jak na urządzeniu: ciemne, gdy reszta komputera jest ciemna
 Krótka wiadomość po otwarciu programu z własnym profilem
 Wartość początkowa dla nowych przypisań
 Część w tle, dzięki której działają przyciski myszy

@@ -1119,9 +1119,9 @@ class Win(Adw.ApplicationWindow):
         # --- xremap ---
         # utseende
         ag = Adw.PreferencesGroup(title=_("Appearance"))
-        themes = [("system", _("Follow system")), ("light", _("Light")), ("dark", _("Dark"))]
-        trow = Adw.ComboRow(title=_("Theme"), model=Gtk.StringList.new([t[1] for t in themes]),
-                            tooltip_text=_("Light or dark look"))
+        themes = [("system", _("Follow the device")), ("dark", _("On")), ("light", _("Off"))]
+        trow = Adw.ComboRow(title=_("Dark mode"), model=Gtk.StringList.new([t[1] for t in themes]),
+                            tooltip_text=_("How this window looks. Follow the device: dark when the rest of your computer is dark"))
         trow.set_selected(next((i for i, t in enumerate(themes) if t[0] == SETTINGS.get("theme")), 0))
 
         def on_theme(r, _p):
@@ -1130,7 +1130,7 @@ class Win(Adw.ApplicationWindow):
             self.persist(None)
         trow.connect("notify::selected", on_theme)
         ag.add(trow)
-        langs = [("system", _("Follow system"))] + available()
+        langs = [("system", _("Follow the device"))] + available()
         lrow = Adw.ComboRow(title=_("Language"), subtitle=_("Takes effect next time you open Hypermouse"),
                             model=Gtk.StringList.new([l[1] for l in langs]))
         lrow.set_selected(next((i for i, l in enumerate(langs) if l[0] == SETTINGS.get("language")), 0))

@@ -530,14 +530,14 @@ class MainForm : Form {
 
     void SettingsPage() {
         Heading(Tr.T("Appearance"));
-        var themes = new[] { "system", "light", "dark" };
+        var themes = new[] { "system", "dark", "light" };
         var tc = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 180 }; Th.Style(tc);
-        tc.Items.AddRange(new object[] { Tr.T("Follow system"), Tr.T("Light"), Tr.T("Dark") });
+        tc.Items.AddRange(new object[] { Tr.T("Follow the device"), Tr.T("On"), Tr.T("Off") });
         tc.SelectedIndex = Math.Max(0, Array.IndexOf(themes, Model.SetS("theme")));
         tc.SelectedIndexChanged += (s, e) => { Model.Settings["theme"] = themes[tc.SelectedIndex]; SaveQuiet(); Th.Apply(); Th.TitleBar(this); Rebuild(); };
-        AddRow(Tr.T("Theme"), null).Add(tc);
+        AddRow(Tr.T("Dark mode"), null).Add(tc);
         var langs = new List<string> { "system" }; var lc = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 180 }; Th.Style(lc);
-        lc.Items.Add(Tr.Lang == "it" || Tr.Lang == "en" ? Tr.T("Automatic (system language)") : Tr.T("Follow system"));
+        lc.Items.Add(Tr.Lang == "it" || Tr.Lang == "en" ? Tr.T("Automatic (system language)") : Tr.T("Follow the device"));
         lc.Width = Math.Max(lc.Width, TextRenderer.MeasureText(lc.Items[0].ToString(), lc.Font).Width + SystemInformation.VerticalScrollBarWidth + 12);
         foreach (var n in Strings.Names) { langs.Add(n[0]); lc.Items.Add(n[1]); }
         lc.SelectedIndex = Math.Max(0, langs.IndexOf(Model.SetS("language") ?? "system"));

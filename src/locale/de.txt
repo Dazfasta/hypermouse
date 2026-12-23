@@ -108,10 +108,9 @@ Extra-Taste (vorwärts)
 Extra-Taste (zurück)
 Extra-Taste (Aufgabe)
 Aussehen
-System folgen
-Hell
-Dunkel
-Design
+Wie das Gerät
+Ein
+Dunkelmodus
 Sprache
 Gilt beim nächsten Öffnen von Hypermouse
 Allgemein
@@ -310,7 +309,7 @@ Wähle das Profil, das du bearbeiten willst
 Klicke und drücke dann die Maustaste für Hypershift
 Was die Tasten normalerweise tun
 Was die Tasten tun, während du Hypershift hältst
-Helles oder dunkles Aussehen
+So sieht dieses Fenster aus. Wie das Gerät: dunkel, wenn der Rest deines Computers dunkel ist
 Eine kurze Nachricht, wenn du ein Programm mit eigenem Profil öffnest
 Startwert für neue Belegungen
 Der Hintergrunddienst, der deine Maustasten funktionieren lässt
