@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Windows: a new look. Rounded cards, symbols before every button, and lists and switches in the Windows 11 style.
+- Windows: the window takes its colours from your wallpaper. It can be turned off under Settings.
+
 ## 1.2.7
 
 - **Mouse clicks in macros:** choose Add click and pick left, right or middle. Works together with keys

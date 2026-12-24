@@ -13,7 +13,7 @@ using Microsoft.Win32;
 
 static class Th {
     public static bool Dark;
-    public static Color Bg, Side, Card, Btn, BtnHover, Fg, Dim, Accent, AccentFg, Hit, Danger, Line;
+    public static Color Bg, Side, Card, Btn, BtnHover, Fg, Dim, Accent, AccentFg, Hit, Danger, Line, Edge, Menu;
     public static Font Base, Bold, Small, Title;
     public static void Apply() {
         string t = Model.SetS("theme");
@@ -26,33 +26,39 @@ static class Th {
             } catch (Exception) { }
         }
         if (Dark) {
-            Bg = Color.FromArgb(36, 36, 40); Side = Color.FromArgb(46, 46, 51); Card = Color.FromArgb(54, 54, 59);
-            Btn = Color.FromArgb(72, 72, 78); BtnHover = Color.FromArgb(88, 88, 95); Fg = Color.FromArgb(240, 240, 242);
-            Dim = Color.FromArgb(160, 160, 168); Line = Color.FromArgb(44, 44, 48);
+            Bg = Grey(32); Card = Grey(43); Btn = Grey(55); BtnHover = Grey(66); Edge = Grey(62); Menu = Grey(44); Line = Grey(29); Fg = Color.White; Dim = Grey(190);
         } else {
-            Bg = Color.FromArgb(250, 250, 251); Side = Color.FromArgb(235, 235, 238); Card = Color.White;
-            Btn = Color.FromArgb(230, 230, 234); BtnHover = Color.FromArgb(215, 215, 221); Fg = Color.FromArgb(30, 30, 34);
-            Dim = Color.FromArgb(105, 105, 112); Line = Color.FromArgb(232, 232, 236);
+            Bg = Grey(243); Card = Grey(251); Btn = Grey(253); BtnHover = Grey(233); Edge = Grey(222); Menu = Grey(249); Line = Grey(229); Fg = Color.FromArgb(27, 27, 27); Dim = Grey(95);
         }
-        Accent = Color.FromArgb(53, 132, 228); AccentFg = Color.White; Hit = Color.FromArgb(Dark ? 90 : 60, 53, 132, 228);
-        Danger = Color.FromArgb(224, 27, 36);
+        Side = Look.Mix(Bg, Dark ? Color.Black : Color.FromArgb(218, 218, 218), Dark ? 0.16 : 0.20);
+        Accent = Look.Accent(System_(), Dark); AccentFg = Dark ? Color.FromArgb(24, 24, 26) : Color.White; Hit = Look.Mix(Card, Accent, Dark ? 0.30 : 0.22);
+        Danger = Dark ? Color.FromArgb(255, 143, 152) : Color.FromArgb(196, 43, 28);
         Base = new Font("Segoe UI", 10f); Bold = new Font("Segoe UI Semibold", 10f); Small = new Font("Segoe UI", 8.75f);
-        Title = new Font("Segoe UI Semibold", 11f);
+        Title = new Font("Segoe UI Semibold", 12f);
+    }
+    static Color Grey(int v) { return Look.Tone(Color.FromArgb(v, v, v), Dark); }
+    /// <summary>Windows' own accent colour, the shade it uses for buttons.</summary>
+    static Color System_() {
+        try { var p = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent", "AccentPalette", null) as byte[]; if (p != null && p.Length >= 32) { int i = Dark ? 1 : 4; return Color.FromArgb(p[i * 4], p[i * 4 + 1], p[i * 4 + 2]); } } catch (Exception) { }
+        return Dark ? Color.FromArgb(96, 205, 255) : Color.FromArgb(0, 95, 184);
     }
     public static void TitleBar(Form f) {
         int on = Dark ? 1 : 0;
         try { Native.DwmSetWindowAttribute(f.Handle, 20, ref on, 4); } catch (Exception) { }
+        Look.Caption(f, f is MainForm ? Side : Bg, Dark, f is MainForm);
     }
-    public static Button Button(string text, bool accent) {
-        var b = new Button { Text = text, FlatStyle = FlatStyle.Flat, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Font = Bold, BackColor = accent ? Accent : Btn, ForeColor = accent ? AccentFg : Fg, Padding = new Padding(8, 2, 8, 2),
+    public static Btn Button(string text, bool accent) {
+        var b = new Btn { Accent = accent, Text = text, FlatStyle = FlatStyle.Flat, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Font = Bold, BackColor = accent ? Accent : Btn, ForeColor = accent ? AccentFg : Fg, Padding = new Padding(10, 3, 10, 3),
             Cursor = Cursors.Hand, UseVisualStyleBackColor = false, Margin = new Padding(3) };
         b.FlatAppearance.BorderSize = 0;
-        b.FlatAppearance.MouseOverBackColor = accent ? ControlPaint.Light(Accent, 0.2f) : BtnHover;
         return b;
     }
+    [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)] static extern int SetWindowTheme(IntPtr h, string app, string id);
+    /// <summary>Dark scrollbars when the rest is dark.</summary>
+    public static void Bars(Control c) { Action go = () => { try { SetWindowTheme(c.Handle, Dark ? "DarkMode_Explorer" : "Explorer", null); } catch (Exception) { } }; if (c.IsHandleCreated) go(); else c.HandleCreated += (s, e) => go(); }
     public static void Style(Control c) {
-        if (c is ComboBox) { var cb = (ComboBox)c; cb.FlatStyle = FlatStyle.Flat; cb.BackColor = Btn; cb.ForeColor = Fg; cb.Font = Base; }
+        if (c is ComboBox) { var cb = (ComboBox)c; cb.BackColor = Menu; cb.ForeColor = Fg; cb.Font = Base; }
         else if (c is TextBox) { c.BackColor = Btn; c.ForeColor = Fg; ((TextBox)c).BorderStyle = BorderStyle.FixedSingle; c.Font = Base; }
         else if (c is NumericUpDown) { c.BackColor = Btn; c.ForeColor = Fg; ((NumericUpDown)c).BorderStyle = BorderStyle.FixedSingle; c.Font = Base; }
         else if (c is ListBox) { c.BackColor = Card; c.ForeColor = Fg; ((ListBox)c).BorderStyle = BorderStyle.None; c.Font = Base; }
@@ -70,10 +76,9 @@ class Toggle : Control {
     protected override void OnPaint(PaintEventArgs e) {
         var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
         g.Clear(Parent != null ? Parent.BackColor : Th.Card);
-        var r = new Rectangle(1, 1, Width - 3, Height - 3);
-        using (var path = Round(r, r.Height / 2)) using (var b = new SolidBrush(on ? Th.Accent : Th.Btn)) g.FillPath(b, path);
-        int d = Height - 7, x = on ? Width - d - 4 : 3;
-        using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, x, 3, d, d);
+        var r = new RectangleF(1, 1, Width - 3, Height - 3); Fl.Fill(g, r, r.Height / 2, on ? Th.Accent : Color.Empty, on ? Color.Empty : Th.Dim);
+        float d = Height - (on ? 11 : 13), x = on ? Width - d - 6.5f : 6;
+        using (var b = new SolidBrush(on ? Th.AccentFg : Th.Dim)) g.FillEllipse(b, x, (Height - 1 - d) / 2f, d, d);
     }
     public static GraphicsPath Round(Rectangle r, int rad) {
         var p = new GraphicsPath(); int d = rad * 2;
@@ -84,16 +89,23 @@ class Toggle : Control {
 
 // A card row: title (+ subtitle) on the left, controls on the right.
 class Row : Panel {
-    public Label TitleL, SubL; public FlowLayoutPanel Box;
+    public Label TitleL, SubL; public FlowLayoutPanel Box; string sign; int left = 16;
+    /// <summary>A symbol (or a number) before the words.</summary>
+    public Row Sign(string s) { sign = s; left = 50; TitleL.Left = left; if (SubL != null) SubL.Left = left; Layout2(); return this; }
+    protected override void OnPaintBackground(PaintEventArgs e) {
+        var g = e.Graphics; g.Clear(Fl.Under(this)); g.SmoothingMode = SmoothingMode.AntiAlias; Fl.Fill(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 6, BackColor, BackColor == Th.Card ? Th.Line : Look.Mix(BackColor, Th.Accent, 0.5));
+        if (sign == null) return; bool nr = sign[0] < 128; using (var f = nr ? new Font("Segoe UI Semibold", 9.5f) : Fl.Icons(11f)) TextRenderer.DrawText(g, sign, f, new Rectangle(10, 0, 32, Height), Th.Dim, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+    }
     public Row(string title, string sub) {
-        Height = string.IsNullOrEmpty(sub) ? 48 : 58; BackColor = Th.Card; Margin = new Padding(0, 0, 0, 1);
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+        Height = string.IsNullOrEmpty(sub) ? 54 : 62; BackColor = Th.Card; Margin = new Padding(0, 0, 0, 4); Padding = new Padding(8, 3, 6, 3);
         Box = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
             WrapContents = false, BackColor = Th.Card, Padding = new Padding(0, 0, 8, 0) };
-        TitleL = new Label { Text = title, UseMnemonic = false, AutoSize = false, Font = Th.Base, ForeColor = Th.Fg, Location = new Point(14, string.IsNullOrEmpty(sub) ? 14 : 8),
+        TitleL = new Label { Text = title, UseMnemonic = false, AutoSize = false, Font = Th.Base, ForeColor = Th.Fg, Location = new Point(16, string.IsNullOrEmpty(sub) ? 16 : 10),
             Height = 22, AutoEllipsis = true, BackColor = Color.Transparent };
         Controls.Add(Box); Controls.Add(TitleL);
         if (!string.IsNullOrEmpty(sub)) {
-            SubL = new Label { Text = sub, UseMnemonic = false, AutoSize = false, Font = Th.Small, ForeColor = Th.Dim, Location = new Point(14, 30), Height = 20,
+            SubL = new Label { Text = sub, UseMnemonic = false, AutoSize = false, Font = Th.Small, ForeColor = Th.Dim, Location = new Point(16, 32), Height = 20,
                 AutoEllipsis = true, BackColor = Color.Transparent };
             Controls.Add(SubL);
         }
@@ -101,24 +113,24 @@ class Row : Panel {
         Box.SizeChanged += (s, e) => Layout2();
     }
     void Layout2() {
-        int w = Math.Max(60, Width - Box.Width - 24);
+        int w = Math.Max(60, Width - Box.Width - left - 12);
         TitleL.Width = w;
         TitleL.Height = Math.Max(22, TextRenderer.MeasureText(TitleL.Text, TitleL.Font, new Size(w, 0), TextFormatFlags.WordBreak).Height + 2);
-        int height = Math.Max(48, TitleL.Bottom + 8);
+        int height = Math.Max(54, TitleL.Bottom + 10);
         if (SubL != null) {
             SubL.Top = TitleL.Bottom;
             SubL.Width = w;
             SubL.Height = Math.Max(20, TextRenderer.MeasureText(SubL.Text, SubL.Font, new Size(w, 0), TextFormatFlags.WordBreak).Height + 2);
-            height = Math.Max(58, SubL.Bottom + 8);
+            height = Math.Max(62, SubL.Bottom + 10);
         }
         if (Height != height) Height = height;
-        foreach (Control c in Box.Controls) c.Margin = new Padding(3, Math.Max(0, (Height - c.Height) / 2), 3, 0);
+        foreach (Control c in Box.Controls) c.Margin = new Padding(3, Math.Max(0, (Height - 6 - c.Height) / 2), 3, 0);
     }
     public Row Add(Control c) { Box.Controls.Add(c); Layout2(); return this; }
 }
 
 class MainForm : Form {
-    Panel sidebar, content, topbar;
+    Panel sidebar, content, topbar, sheet;
     FlowLayoutPanel page;
     ComboBox profCombo;
     Label toast;
@@ -137,7 +149,7 @@ class MainForm : Form {
     public MainForm() {
         Text = "Hypermouse"; Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen; MinimumSize = new Size(760, 560);
-        AutoScaleMode = AutoScaleMode.Dpi; Size = new Size(1000, 760);
+        AutoScaleMode = AutoScaleMode.Dpi; Size = new Size(1080, 800); DoubleBuffered = true;
         foreach (var o in J.L(Model.Setting("seen_keypads")) ?? new List<object>()) if (J.S(o) != null) seenKeypads.Add(J.S(o));
         BuildTray();
         BuildUi();
@@ -167,7 +179,14 @@ class MainForm : Form {
     }
     bool exiting;
     protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Th.TitleBar(this); RegisterStopKey(); LookForMice(); }
-    protected override void OnActivated(EventArgs e) { base.OnActivated(e); LookForMice(); }
+    protected override void OnActivated(EventArgs e) { base.OnActivated(e); LookForMice(); Tone(); }
+    /// <summary>The window wears the colours of the wallpaper you have. Only looked at when the window comes up, never in the background.</summary>
+    void Tone() {
+        Look.Wanted = Model.Setting("tinted") == null || Model.SetB("tinted"); var ui = SynchronizationContext.Current; if (toning || ui == null) return; toning = true;
+        var t = new Thread(() => { var im = Look.Wanted ? Wallpaper.Fresh() : null; ui.Post(_ => { toning = false; if (IsDisposed) { if (im != null) im.Dispose(); return; } bool other = im != null && Look.Take(im); if (im != null) im.Dispose(); if (other) { Th.Apply(); Th.TitleBar(this); Rebuild(); } }, null); }) { IsBackground = true }; t.SetApartmentState(ApartmentState.STA); t.Start();
+    }
+    bool toning;
+    protected override void OnPaintBackground(PaintEventArgs e) { Look.Behind(e.Graphics, this, Th.Side, Th.Dark); }
 
     // ---------------- tray ----------------
     void BuildTray() {
@@ -252,39 +271,33 @@ class MainForm : Form {
     // ---------------- layout ----------------
     void BuildUi() {
         SuspendLayout();
-        Controls.Clear(); rows.Clear();
-        BackColor = Th.Bg; ForeColor = Th.Fg; Font = Th.Base;
-        sidebar = new Panel { Dock = DockStyle.Left, Width = 200, BackColor = Th.Side, Padding = new Padding(8, 12, 8, 8) };
-        var head = new Label { Text = "Hypermouse", Font = Th.Title, ForeColor = Th.Fg, Dock = DockStyle.Top, Height = 40, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(8, 0, 0, 0) };
-        var nav = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Th.Side };
-        foreach (var t in new[] { new[] { "buttons", "🖱  " + Tr.T("Buttons") }, new[] { "programs", "▦  " + Tr.T("Programs") }, new[] { "settings", "⚙  " + Tr.T("Settings") } }) {
+        var gone = Controls.Cast<Control>().ToList(); Controls.Clear(); rows.Clear(); foreach (var c in gone) c.Dispose();
+        BackColor = Th.Side; ForeColor = Th.Fg; Font = Th.Base; Padding = new Padding(0, 6, 0, 0);
+        sidebar = new SidePanel { Dock = DockStyle.Left, Width = 232, BackColor = Th.Side }; int ny = 2;
+        foreach (var t in new[] { new[] { "buttons", Tr.T("Buttons"), "\uE962" }, new[] { "programs", Tr.T("Programs"), "\uE71D" }, new[] { "settings", Tr.T("Settings"), "\uE713" } }) {
             string id = t[0];
-            var b = new Button { Text = t[1], Width = 182, Height = 38, FlatStyle = FlatStyle.Flat, TextAlign = ContentAlignment.MiddleLeft,
-                Font = Th.Base, ForeColor = Th.Fg, BackColor = tab == id ? Th.Btn : Th.Side, Cursor = Cursors.Hand, Margin = new Padding(0, 0, 0, 4),
-                Padding = new Padding(8, 0, 0, 0) };
-            b.FlatAppearance.BorderSize = 0; b.FlatAppearance.MouseOverBackColor = Th.BtnHover;
-            b.Click += (s, e) => { tab = id; Rebuild(); };
-            nav.Controls.Add(b);
+            var b = new NavItem { Text = t[1], Glyph = t[2], On = tab == id, Font = Th.Base, Bounds = new Rectangle(8, ny, 216, 38) }; ny += 42;
+            b.Click += (s, e) => { if (tab == id) return; tab = id; Rebuild(true); };
+            sidebar.Controls.Add(b);
         }
-        var gift = new Button { Text = "❤  " + Tr.T("Donate"), Width = 182, Height = 38, FlatStyle = FlatStyle.Flat, TextAlign = ContentAlignment.MiddleLeft,
-            Font = new Font(Th.Base, FontStyle.Bold), ForeColor = Color.FromArgb(232, 70, 124), BackColor = Th.Side, Cursor = Cursors.Hand,
-            Margin = new Padding(0, 0, 0, 4), Padding = new Padding(8, 0, 0, 0) };     // right under the tabs, seen on every page
-        gift.FlatAppearance.BorderSize = 0; gift.FlatAppearance.MouseOverBackColor = Th.BtnHover;
+        var gift = new NavItem { Text = Tr.T("Donate"), Glyph = "\uEB52", Tint = Color.FromArgb(240, 92, 132), Font = Th.Base, Bounds = new Rectangle(8, ny, 216, 38) };     // right under the tabs, seen on every page
         tip.SetToolTip(gift, Tr.T("Hypermouse is free – a small gift keeps it going"));
         gift.Click += (s, e) => { try { Process.Start("https://ko-fi.com/dazfasta"); } catch { } };
-        nav.Controls.Add(gift);
-        var ver = new Label { Text = "v" + Model.Version, Dock = DockStyle.Bottom, Height = 24, ForeColor = Th.Dim, Font = Th.Small, Padding = new Padding(8, 0, 0, 0) };
-        sidebar.Controls.Add(nav); sidebar.Controls.Add(ver); sidebar.Controls.Add(head);
+        sidebar.Controls.Add(gift);
+        var ver = new Label { Text = "v" + Model.Version, Dock = DockStyle.Bottom, Height = 34, ForeColor = Th.Dim, Font = Th.Small, BackColor = Color.Transparent, Padding = new Padding(18, 0, 0, 0) };
+        sidebar.Controls.Add(ver);
 
-        topbar = new Panel { Dock = DockStyle.Top, Height = 56, BackColor = Th.Bg, Padding = new Padding(14, 12, 14, 8) };
+        sheet = new Sheet { Dock = DockStyle.Fill, BackColor = Th.Bg, Padding = new Padding(1, 10, 0, 0) };
+        topbar = new Panel { Dock = DockStyle.Top, Height = 62, BackColor = Th.Bg, Padding = new Padding(22, 8, 22, 14) };
         var tf = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, BackColor = Th.Bg };
-        tf.Controls.Add(new Label { Text = Tr.T("Profile"), AutoSize = true, ForeColor = Th.Dim, Margin = new Padding(0, 7, 6, 0) });
-        profCombo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 360 }; Th.Style(profCombo);
+        tf.Controls.Add(new Label { Text = Tr.T("Profile"), AutoSize = true, ForeColor = Th.Dim, Margin = new Padding(0, 9, 8, 0) });
+        profCombo = new Drop { Width = 360 }; Th.Style(profCombo);
         FillProfiles();
         profCombo.SelectedIndexChanged += (s, e) => { if (profCombo.SelectedIndex >= 0 && profCombo.SelectedIndex != profIndex) { profIndex = profCombo.SelectedIndex; shiftLayer = false; Rebuild(); } };
         tf.Controls.Add(profCombo);
         tf.Controls.Add(TopBtn("＋", Tr.T("New profile"), NewProfile));
         tf.Controls.Add(TopBtn("✎", Tr.T("Rename profile"), RenameProfile));
+        if (tab == "buttons" && Prof != null) topbar.Controls.Add(ResetButton());
         tf.Controls.Add(TopBtn("🗑", Tr.T("Delete profile"), DeleteProfile));
         var menuB = TopBtn("☰", Tr.T("Save / load profiles"), null);
         var menu = new ContextMenuStrip();
@@ -293,38 +306,57 @@ class MainForm : Form {
         menu.Items.Add(Tr.T("Import profiles…"), null, (s, e) => Import());
         menuB.Click += (s, e) => menu.Show(menuB, new Point(0, menuB.Height));
         tf.Controls.Add(menuB);
-        topbar.Controls.Add(tf);
+        topbar.Controls.Add(tf); tf.BringToFront();
+        Action fit = () => { int rest = 0; foreach (Control c in tf.Controls) if (c != profCombo) rest += c.Width + c.Margin.Horizontal; profCombo.Width = Math.Max(140, Math.Min(360, tf.Width - rest - profCombo.Margin.Horizontal - 14)); };
+        tf.Resize += (s, e) => fit(); fit();
 
         content = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Th.Bg };
         page = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = Th.Bg, Location = new Point(0, 0), Padding = new Padding(0, 8, 0, 30) };
+        content.AutoScroll = false; content.HorizontalScroll.Maximum = 0; content.HorizontalScroll.Visible = false; content.AutoScroll = true;      // only up and down
         content.Controls.Add(page);
-        content.Resize += (s, e) => Center();
-        toast = new Label { AutoSize = true, Visible = false, BackColor = Color.FromArgb(40, 40, 44), ForeColor = Color.White,
-            Padding = new Padding(14, 8, 14, 8), Font = Th.Base };
+        content.Resize += (s, e) => Center(); Th.Bars(content);
+        toast = new Label { AutoSize = true, Visible = false, BackColor = Th.Accent, ForeColor = Th.AccentFg,
+            Padding = new Padding(16, 9, 16, 9), Font = Th.Base };
         Controls.Add(toast);
-        Controls.Add(content); Controls.Add(topbar); Controls.Add(sidebar);
+        sheet.Controls.Add(content); sheet.Controls.Add(topbar); Controls.Add(sheet); Controls.Add(sidebar);
         toast.BringToFront();
         ResumeLayout();
         FillPage();
     }
     Button TopBtn(string txt, string tip, Action fn) {
-        var b = Th.Button(txt, false); b.AutoSize = false; b.Size = new Size(36, 30); b.Padding = Padding.Empty; b.Font = Th.Base;
+        var b = Th.Button(txt, false); b.AutoSize = false; b.Size = new Size(36, 32); b.Padding = Padding.Empty; b.Font = Th.Base; string g; if (Glyphs.TryGetValue(txt, out g)) b.Glyph = g;
         new ToolTip().SetToolTip(b, tip);
         if (fn != null) b.Click += (s, e) => fn();
         return b;
     }
-    public void Rebuild() {
-        int scroll = content != null ? content.VerticalScroll.Value : 0;
+    static readonly Dictionary<string, string> Glyphs = new Dictionary<string, string> { {"＋", "\uE710"}, {"✎", "\uE70F"}, {"🗑", "\uE74D"}, {"☰", "\uE700"}, {"↺", "\uE7A7"}, {"−", "\uE738"} };
+    /// <summary>The symbol before a button's name.</summary>
+    static string SignOf(string src) {
+        switch (src) { case "XUpScroll": return "\uE74A"; case "XDownScroll": return "\uE74B"; case "XLeftScroll": return "\uE76B"; case "XRightScroll": return "\uE76C"; case "BTN_MIDDLE": return "\uE962"; case "BTN_SIDE": return "\uE72B"; case "BTN_EXTRA": return "\uE72A"; }
+        int i = Array.IndexOf(Model.Sources, src); return i >= 0 ? (i + 1).ToString() : "\uE765";
+    }
+    Control ResetButton() {
+        var p = Prof; string layer = shiftLayer ? "binds_shift" : "binds"; var reset = Th.Button(Tr.T("Reset all"), false); reset.ForeColor = Th.Danger; reset.AutoSize = false; reset.Size = new Size(TextRenderer.MeasureText(reset.Text, reset.Font).Width + 30, 32); var box = new Panel { Dock = DockStyle.Right, Width = reset.Width, BackColor = Th.Bg }; reset.Location = new Point(0, 3); box.Controls.Add(reset);
+        reset.Click += (s, e) => {
+            string q = shiftLayer ? Tr.F("Reset all bindings in {} (hypershift layer)?", Model.Name(p)) : Tr.F("Reset all bindings in {}?", Model.Name(p));
+            if (MessageBox.Show(this, q + "\n\n" + Tr.T("Every button works as usual in this profile's programs again."), "Hypermouse", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK) {
+                p[layer] = new Dictionary<string, object>(); Persist(Tr.T("All back to default")); Rebuild();
+            }
+        }; return box;
+    }
+    public void Rebuild() { Rebuild(false); }
+    void Rebuild(bool top) {
+        int scroll = content != null && !top ? content.VerticalScroll.Value : 0;
         BuildUi();
         try { content.AutoScrollPosition = new Point(0, scroll); } catch (Exception) { }
     }
-    int CW { get { return Math.Max(420, Math.Min(620, content.ClientSize.Width - 48)); } }
+    int CW { get { return Math.Max(420, Math.Min(900, content.Width - SystemInformation.VerticalScrollBarWidth - 46)); } }
     void Center() {
         if (page == null) return;
         int cw = CW;
         foreach (Control c in page.Controls) c.Width = cw;
-        page.Left = Math.Max(0, (content.ClientSize.Width - cw) / 2) + content.AutoScrollPosition.X;
+        page.Left = Math.Max(0, (content.Width - SystemInformation.VerticalScrollBarWidth - cw) / 2) + content.AutoScrollPosition.X;
     }
     void ShowToast(string msg) {
         toast.Text = msg; toast.Visible = true; toast.BringToFront();
@@ -351,7 +383,7 @@ class MainForm : Form {
     }
 
     // ---------------- page builders ----------------
-    void Heading(string t) { page.Controls.Add(new Label { Text = t, Font = Th.Bold, ForeColor = Th.Fg, AutoSize = false, Height = 34, Padding = new Padding(2, 12, 0, 0) }); }
+    void Heading(string t) { page.Controls.Add(new Label { Text = t, Font = Th.Title, ForeColor = Th.Fg, AutoSize = false, Height = 42, Padding = new Padding(2, 14, 0, 0) }); }
     void Desc(string t) {
         var l = new Label { Text = t, ForeColor = Th.Dim, AutoSize = false, Font = Th.Base, Padding = new Padding(2, 0, 0, 6) };
         l.Height = TextRenderer.MeasureText(t, Th.Base, new Size(CW - 10, 0), TextFormatFlags.WordBreak).Height + 10;
@@ -397,14 +429,6 @@ class MainForm : Form {
             Gap();
         }
 
-        var reset = Th.Button(Tr.T("Reset all"), false); reset.ForeColor = Th.Danger;
-        reset.Click += (s, e) => {
-            string q = shiftLayer ? Tr.F("Reset all bindings in {} (hypershift layer)?", Model.Name(p)) : Tr.F("Reset all bindings in {}?", Model.Name(p));
-            if (MessageBox.Show(this, q + "\n\n" + Tr.T("Every button works as usual in this profile's programs again."), "Hypermouse", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK) {
-                p[layer] = new Dictionary<string, object>(); Persist(Tr.T("All back to default")); Rebuild();
-            }
-        };
-
         bool side = Intercept.Status == "ok" || Model.Sources.Any(s => J.Get(J.D(J.Get(p, layer)), s) != null);
         Heading(Tr.T("Wheel and other buttons"));
         Desc(Tr.T("Press a mouse button and its row lights up. Click a binding to choose a key, ") + Tr.T("a macro, turbo or a script. ↺ = default.") +
@@ -422,17 +446,15 @@ class MainForm : Form {
             Desc(Tr.T("Buttons your mouse sends as keys (common on budget mice). Press one and it shows up here."));
             foreach (var k in others) if (k != hs) MakeRow(k, Model.SourceLabel(k), layer);
         }
-        Gap();
-        var rr = new FlowLayoutPanel { Height = 40, BackColor = Th.Bg }; rr.Controls.Add(reset); page.Controls.Add(rr);
     }
 
     void MakeRow(string src, string title, string layer) {
         var p = Prof;
         var binds = J.D(J.Get(p, layer));
         object v = J.Get(binds, src);
-        var r = AddRow(title, null);
+        var r = AddRow(title, null).Sign(SignOf(src));
         var b = Th.Button(Model.Pretty(v), false);
-        if (v == null) b.ForeColor = Th.Dim;
+        if (v == null) { b.ForeColor = Th.Dim; b.Font = Th.Base; }
         b.MaximumSize = new Size(360, 0); b.AutoEllipsis = true;
         b.Click += (s, e) => {
             bool wheel = src.StartsWith("X");
@@ -468,7 +490,7 @@ class MainForm : Form {
         Row r;
         if (tab != "buttons" || !rows.TryGetValue(src, out r)) return;
         // light up at once, stay lit a moment, then fade back smoothly (same feel as on Linux)
-        var hi = Th.Dark ? Color.FromArgb(48, 75, 110) : Color.FromArgb(205, 225, 250);
+        var hi = Th.Hit;
         System.Windows.Forms.Timer old;
         if (fades.TryGetValue(r, out old)) { old.Stop(); old.Dispose(); fades.Remove(r); }
         r.BackColor = hi; r.Box.BackColor = hi;
@@ -513,7 +535,7 @@ class MainForm : Form {
         }
         if (Adv) {
             Heading(Tr.T("Hypershift"));
-            var cb = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220 }; Th.Style(cb);
+            var cb = new Drop { Width = 220 }; Th.Style(cb);
             var srcs = new List<string> { null }; cb.Items.Add(Tr.T("Off"));
             foreach (var e in Model.Extra) if (!e[0].StartsWith("X")) { srcs.Add(e[0]); cb.Items.Add(Tr.T(e[1])); }
             if (Intercept.Status == "ok") for (int i = 0; i < 12; i++) { srcs.Add(Model.Sources[i]); cb.Items.Add(Tr.F("Button {}", i + 1)); }
@@ -531,12 +553,13 @@ class MainForm : Form {
     void SettingsPage() {
         Heading(Tr.T("Appearance"));
         var themes = new[] { "system", "dark", "light" };
-        var tc = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 180 }; Th.Style(tc);
+        var tc = new Drop { Width = 180 }; Th.Style(tc);
         tc.Items.AddRange(new object[] { Tr.T("Follow the device"), Tr.T("On"), Tr.T("Off") });
         tc.SelectedIndex = Math.Max(0, Array.IndexOf(themes, Model.SetS("theme")));
         tc.SelectedIndexChanged += (s, e) => { Model.Settings["theme"] = themes[tc.SelectedIndex]; SaveQuiet(); Th.Apply(); Th.TitleBar(this); Rebuild(); };
         AddRow(Tr.T("Dark mode"), null).Add(tc);
-        var langs = new List<string> { "system" }; var lc = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 180 }; Th.Style(lc);
+        AddRow(Tr.T("Colours from the wallpaper"), Tr.T("The window and its buttons take the colours of your wallpaper")).Add(Switch(Model.Setting("tinted") == null || Model.SetB("tinted"), on => { Model.Settings["tinted"] = on; SaveQuiet(); Look.Wanted = on; Tone(); Th.Apply(); Th.TitleBar(this); Rebuild(); }));
+        var langs = new List<string> { "system" }; var lc = new Drop { Width = 180 }; Th.Style(lc);
         lc.Items.Add(Tr.Lang == "it" || Tr.Lang == "en" ? Tr.T("Automatic (system language)") : Tr.T("Follow the device"));
         lc.Width = Math.Max(lc.Width, TextRenderer.MeasureText(lc.Items[0].ToString(), lc.Font).Width + SystemInformation.VerticalScrollBarWidth + 12);
         foreach (var n in Strings.Names) { langs.Add(n[0]); lc.Items.Add(n[1]); }
@@ -1020,7 +1043,7 @@ class BindDialog : Form {
         foreach (var x in Advanced) if ((Model.SetB("advanced") || x[0] == t) && (allowHold || (x[0] != "turbo" && x[0] != "taphold"))) types.Add(x);
 
         var top = new Row(Tr.T("Action"), null) { Dock = DockStyle.Top };
-        kind = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 290 }; Th.Style(kind);
+        kind = new Drop { Width = 290 }; Th.Style(kind);
         foreach (var x in types) kind.Items.Add(Tr.T(x[1]));
         kind.SelectedIndex = Math.Max(0, types.FindIndex(x => x[0] == t));
         kind.SelectedIndexChanged += (s, e) => ShowKind();
@@ -1035,12 +1058,12 @@ class BindDialog : Form {
         Padding = new Padding(14, 14, 14, 0);
 
         // common action
-        act = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 260, MaxDropDownItems = 16 }; Th.Style(act);
+        act = new Drop { Width = 260, MaxDropDownItems = 16 }; Th.Style(act);
         foreach (var a in Model.Actions) act.Items.Add(Tr.T(a[1]));
         act.SelectedIndex = Math.Max(0, Array.FindIndex(Model.Actions, a => t == "action" && a[0] == J.S(J.Get(vd, "id"))));
         Section("action", null, new Row(Tr.T("Does"), null).Add(act));
         // click
-        clk = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 }; Th.Style(clk);
+        clk = new Drop { Width = 200 }; Th.Style(clk);
         foreach (var c in Model.Clicks) clk.Items.Add(Tr.T(c[1]));
         int ci = Array.FindIndex(Model.Clicks, c => t == "click" && c[0] == J.S(J.Get(vd, "click"))); clk.SelectedIndex = ci >= 0 ? ci : 1;
         Section("click", null, new Row(Tr.T("Click"), null).Add(clk));
@@ -1106,7 +1129,7 @@ class BindDialog : Form {
 
     void Section(string id, string desc, params Control[] items) {
         var p = new Panel { Dock = DockStyle.Fill, BackColor = Th.Bg, Visible = false };
-        var inner = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Th.Bg, AutoScroll = true };
+        var inner = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Th.Bg, AutoScroll = true }; Th.Bars(inner);
         if (desc != null) {
             var l = new Label { Text = desc, ForeColor = Th.Dim, AutoSize = false, Width = 470 };
             l.Height = TextRenderer.MeasureText(desc, Th.Base, new Size(462, 0), TextFormatFlags.WordBreak).Height + 10;
