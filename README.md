@@ -9,6 +9,16 @@
 Keys, shortcuts, macros, turbo, tap/hold, hypershift, DPI and scripts in one clean app.
 Works with any mouse, from a 5-button office mouse to a 12-button MMO mouse.
 
+<a href="docs/demo.mp4"><img src="docs/demo.webp" alt="Hypermouse: press a mouse button and its row lights up, a macro that repeats a click, a profile for each program"></a>
+
+<p align="center">
+<a href="https://github.com/Dazfasta/hypermouse/releases/latest/download/Hypermouse-Windows.zip"><img src="docs/get-windows.png" width="230" alt="Download for Windows 10 and 11"></a>
+<a href="https://github.com/Dazfasta/hypermouse/releases/latest/download/Hypermouse-macOS.zip"><img src="docs/get-mac.png" width="230" alt="Download for macOS 13 or newer"></a>
+<a href="https://github.com/Dazfasta/hypermouse/releases/latest"><img src="docs/get-linux.png" width="230" alt="Download for Linux: .deb, .rpm and Arch"></a>
+</p>
+
+[How to install it](#install)
+
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 ![Linux](https://img.shields.io/badge/Linux-informational?logo=linux&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-informational?logo=windows&logoColor=white)
@@ -18,7 +28,6 @@ Works with any mouse, from a 5-button office mouse to a 12-button MMO mouse.
 
 <a href="https://ko-fi.com/dazfasta"><img src="https://img.shields.io/badge/Donate-%E2%9D%A4-db61a2?style=for-the-badge&logo=kofi&logoColor=white" alt="Donate on Ko-fi"></a>
 
-<img src="docs/demo.gif" width="780" alt="Hypermouse – press a mouse button and its row lights up">
 
 </div>
 
