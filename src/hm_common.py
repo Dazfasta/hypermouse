@@ -3,7 +3,7 @@ import json, os, shutil, subprocess, sys, time
 from hm_i18n import _, set_language
 
 APP_ID = "io.github.dazfasta.Hypermouse"
-VERSION = "1.2.6"
+VERSION = "1.2.7"
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "hypermouse")
 RUN = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
@@ -112,7 +112,7 @@ def read_store():
 def load():
     """-> list of profiles: {"name", "apps", "everywhere"?, "binds", "shift_btn"?, "binds_shift"?}.
     A bind is a string (key, e.g. "C-KEY_A") or a dict:
-    {"type": "macro", "steps": [...], "delay": ms} | {"type": "turbo", "key": ..., "rate": n}
+    {"type": "macro", "steps": [...], "delay": ms, "hold": ms, "repeat": true, "gap": ms} | {"type": "turbo", "key": ..., "rate": n}
     | {"type": "script", "command": "..."}"""
     data = read_store()
     SETTINGS.update(data.get("settings") or {})
@@ -204,6 +204,9 @@ def simple_label(v):
     if isinstance(v, str) and v:
         parts = v.split("-")
         names = {"C": "Ctrl", "Shift": "Shift", "Alt": "Alt", "Super": "Super"}
+        if parts[-1].startswith("BTN_"):
+            return "+".join([names.get(x, x) for x in parts[:-1]] +
+                            [_(next((c[1] for c in CLICKS if c[2] == [parts[-1]]), parts[-1]))])
         key = parts[-1].removeprefix("KEY_")
         return "+".join([names.get(x, x) for x in parts[:-1]] + [key.capitalize() if len(key) > 3 and not key.startswith("F") else key])
     return _("Choose")
@@ -247,6 +250,11 @@ def output_keys(profiles):
     return out
 
 
+def played(v):
+    """Is this a macro that hm-turbo.py plays (repeats, or holds each press)? xremap plays the others itself."""
+    return btype(v) == "macro" and bool(v.get("steps")) and bool(v.get("repeat") or v.get("hold"))
+
+
 def runner(*args):
     return [sys.executable, "-I", TURBO, *args]
 
@@ -282,6 +290,8 @@ def build_remap(binds, i, layer, skip=()):
                 mremap[k] = {"held": hold if len(hold) > 1 else hold[0],
                              "alone": tap if len(tap) > 1 else tap[0],
                              "alone_timeout_millis": int(v.get("ms", 300))}
+        elif played(v):
+            remap[k] = {"launch": runner("macro", f"{i}-{k}-{layer}", json.dumps(v))}
         elif t == "macro" and v.get("steps"):
             seq, delays = [], v.get("delays")
             for j, st in enumerate(v["steps"]):
@@ -511,8 +521,8 @@ def save(profiles):
             (g_shift if every else shift_maps).append({"name": p["name"] + " (hypershift)", **app,
                                                        "mode": mode, "remap": sremap})
         if any("launch" in (v.get("press") or {}) for v in mremap.values()) or \
-                any(btype(x) == "toggle" for x in list((p.get("binds") or {}).values()) + list((p.get("binds_shift") or {}).values())):
-            ipc = True  # turbo/toggle send keys through xremap's control socket
+                any(btype(x) == "toggle" or played(x) for x in list((p.get("binds") or {}).values()) + list((p.get("binds_shift") or {}).values())):
+            ipc = True  # turbo/toggle/repeating macros send keys through xremap's control socket
         if mremap:
             (g_modmap if every else modmap).append({"name": p["name"] + " (buttons)", **app, "remap": mremap})
         (g_keymap if every else keymap).append({"name": p["name"], **app, "remap": remap})

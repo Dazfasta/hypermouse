@@ -106,7 +106,7 @@ enum Keys {
 
 // ---------- model ----------
 enum Model {
-    static let version = "1.2.6"
+    static let version = "1.2.7"
     static let dir: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Hypermouse")
     static var store: URL { dir.appendingPathComponent("profiles.json") }
     static var backups: URL { dir.appendingPathComponent("backups") }
@@ -218,6 +218,7 @@ enum Model {
         guard let v = v, !v.isEmpty else { return T("Choose") }
         let (mods, key0) = Keys.split(v)
         let names = ["C": "⌃", "Shift": "⇧", "Alt": "⌥", "Super": "⌘"]
+        if key0.hasPrefix("BTN_") { return mods.map { names[$0] ?? $0 }.joined() + (clicks.first { $0.0 != "double" && $0.2 == key0 }.map { T($0.1) } ?? key0) }
         var key = key0.hasPrefix("KEY_") ? String(key0.dropFirst(4)) : key0
         let special = ["LEFTMETA": "⌘", "RIGHTMETA": "⌘", "LEFTALT": "⌥", "LEFTCTRL": "⌃", "LEFTSHIFT": "⇧", "ENTER": "↩", "ESC": "Esc",
                        "LEFT": "←", "RIGHT": "→", "UP": "↑", "DOWN": "↓", "TAB": "⇥", "SPACE": "Space", "BACKSPACE": "⌫", "DELETE": "⌦",
@@ -236,6 +237,11 @@ enum Model {
             if J.s(d["type"]) == "click" { return click(J.s(d["click"])).map { T($0.1) } ?? T("Click") }
         }
         return comboLabel(J.s(v))
+    }
+    /// what a KeyPicker holds -> one key, shortcut or mouse button (or nil)
+    static func oneCombo(_ v: Any?) -> String? {
+        guard let d = v as? Dict else { return J.s(v) }
+        return action(J.s(d["id"]))?.2 ?? click(J.s(d["click"]))?.2
     }
     static func pretty(_ v: Any?) -> String {
         guard let t = J.type(v) else { return T("Default") }

@@ -144,6 +144,9 @@ final class BindSheetState: ObservableObject {
     @Published var hold: Any?  = nil
     @Published var tog: Any?  = nil
     @Published var holdMs = 300.0
+    @Published var press = 0.0
+    @Published var rep = false
+    @Published var gap = 100.0
     @Published var rate = 10.0
     @Published var delay = 50.0
     @Published var timed = false
@@ -519,7 +522,7 @@ struct AddProgramSheet: View {
 // A key, common action or click: click to press a key, or pick from the menu.
 struct KeyPicker: View {
     @Binding var value: Any?
-    var allowSelf = false, allowClicks = true
+    var allowSelf = false, double = true
     @Binding var capturing: String?
     let id: String
     var body: some View {
@@ -530,7 +533,8 @@ struct KeyPicker: View {
             }
             Menu {
                 if allowSelf { Button(T("Normal button")) { value = "self" } }
-                if allowClicks { ForEach(Model.clicks, id: \.0) { c in Button(T(c.1)) { value = ["type": "click", "click": c.0] } } ; Divider() }
+                ForEach(Model.clicks.filter { double || $0.0 != "double" }, id: \.0) { c in Button(T(c.1)) { value = ["type": "click", "click": c.0] } }
+                Divider()
                 ForEach(Model.actions, id: \.0) { a in Button(T(a.1)) { value = ["type": "action", "id": a.0] } }
             } label: { EmptyView() }.menuStyle(.borderlessButton).frame(width: 22).help(T("Pick from a list"))
         }
@@ -576,7 +580,7 @@ struct BindSheet: View {
                         LabeledContent(T("Hold longer than (ms)")) { Stepper("\(Int(s.holdMs))", value: $s.holdMs, in: 100...1500, step: 50) }
                     } footer: { Text(T("A quick press does one thing, holding the button does another.")) }
                 case "toggle":
-                    Section { LabeledContent(T("Holds down")) { KeyPicker(value: $s.tog, allowClicks: false, capturing: $s.capturing, id: "tog") } }
+                    Section { LabeledContent(T("Holds down")) { KeyPicker(value: $s.tog, double: false, capturing: $s.capturing, id: "tog") } }
                         footer: { Text(T("Press once and the key stays held down (great for auto-walk). ") + T("Press again to let go.")) }
                 case "macro":
                     Section {
@@ -589,12 +593,21 @@ struct BindSheet: View {
                             Button { if !s.steps.isEmpty { s.steps.removeLast() }; while s.delays.count > max(0, s.steps.count - 1) { s.delays.removeLast() } } label: { Image(systemName: "delete.left") }.help(T("Remove last key"))
                             Button { s.steps.removeAll(); s.delays.removeAll() } label: { Image(systemName: "xmark") }.help(T("Clear"))
                         }
+                        LabeledContent(T("Mouse click")) {
+                            Menu(T("Add click")) { ForEach(Model.clicks.filter { $0.0 != "double" }, id: \.0) { c in Button(T(c.1)) { addStep(c.2) } } }.fixedSize()
+                                .help(T("Adds a mouse click to the macro"))
+                        }
                         Toggle(isOn: $s.timed) { VStack(alignment: .leading) { Text(T("Record my pauses")); Text(T("Keep the pauses exactly as you press the keys")).font(.caption).foregroundStyle(.secondary) } }.toggleStyle(.switch)
                         if !s.timed { LabeledContent(T("Pause between keys (ms)")) { Stepper("\(Int(s.delay))", value: $s.delay, in: 0...2000, step: 10) } }
+                        LabeledContent(T("Hold each press (ms)")) { Stepper("\(Int(s.press))", value: $s.press, in: 0...2000, step: 10) }
+                            .help(T("How long each key or click is held down. 0 = a quick tap."))
+                        Toggle(isOn: $s.rep) { VStack(alignment: .leading) { Text(T("Repeat until I press again")); Text(T("One press starts it, the next press stops it")).font(.caption).foregroundStyle(.secondary) } }.toggleStyle(.switch)
+                        if s.rep { LabeledContent(T("Pause between rounds (ms)")) { Stepper("\(Int(s.gap))", value: $s.gap, in: 0...5000, step: 10) }
+                            .help(T("Wait time before the macro starts over. 1000 ms = 1 second.")) }
                     } footer: { Text(T("Click Record and press the keys one after another. ") + T("Esc or Stop ends the recording.")) }
                 case "turbo":
                     Section {
-                        LabeledContent(T("Repeats")) { capButton("turbo", $s.tkey) }
+                        LabeledContent(T("Repeats")) { KeyPicker(value: $s.tkey, double: false, capturing: $s.capturing, id: "tkey") }
                         LabeledContent(T("Presses per second")) { Stepper("\(Int(s.rate))", value: $s.rate, in: 1...30) }
                     } footer: { Text(T("While you hold the mouse button, the key is pressed again and ") + T("again – like a turbo button. It stops when you let go.")) }
                 default:
@@ -610,7 +623,7 @@ struct BindSheet: View {
                 Button(T("Save")) { save() }.keyboardShortcut(.defaultAction)
             }.padding(16)
         }
-        .frame(width: 520, height: s.kind == "macro" ? 520 : 400)
+        .frame(width: 520, height: s.kind == "macro" ? 660 : 400)
         .onAppear(perform: load)
         .onDisappear { KeyCapture.stop() }
         .onChange(of: s.kind) { _ in stopCap(); s.err = "" }
@@ -625,13 +638,16 @@ struct BindSheet: View {
         s.capturing = "macro"; s.last = nil
         KeyCapture.start { c in
             guard let c = c else { stopCap(); return }
-            if !s.steps.isEmpty, let l = s.last {
-                while s.delays.count > s.steps.count - 1 { s.delays.removeLast() }
-                while s.delays.count < s.steps.count - 1 { s.delays.append(Int(s.delay)) }
-                s.delays.append(Int(Date().timeIntervalSince(l) * 1000))
-            }
-            s.last = Date(); s.steps.append(c)
+            addStep(c)
         }
+    }
+    func addStep(_ c: String) {
+        if !s.steps.isEmpty {
+            while s.delays.count > s.steps.count - 1 { s.delays.removeLast() }
+            while s.delays.count < s.steps.count - 1 { s.delays.append(Int(s.delay)) }
+            if s.capturing == "macro", let l = s.last { s.delays.append(Int(Date().timeIntervalSince(l) * 1000)) } else { s.delays.append(Int(s.delay)) }
+        }
+        s.last = Date(); s.steps.append(c)
     }
     func stopCap() { KeyCapture.stop(); s.capturing = nil }
     func load() {
@@ -647,6 +663,7 @@ struct BindSheet: View {
         case "toggle": s.tog = d["key"]
         case "macro": s.steps = (d["steps"] as? [Any] ?? []).compactMap { $0 as? String }; s.delays = (d["delays"] as? [Any] ?? []).map { J.n($0, 0) }
             s.timed = !s.delays.isEmpty; s.delay = Double(J.n(d["delay"], 50))
+            s.press = Double(J.n(d["hold"], 0)); s.rep = J.b(d["repeat"], false); s.gap = Double(J.n(d["gap"], 100))
         case "turbo": s.tkey = d["key"]; s.rate = Double(J.n(d["rate"], 10))
         case "script": s.cmd = J.s(d["command"]) ?? ""
         default: break
@@ -660,16 +677,18 @@ struct BindSheet: View {
         case "key": v = s.key
         case "macro":
             if !s.steps.isEmpty { var d: Dict = ["type": "macro", "steps": s.steps, "delay": Int(s.delay)]
-                if s.timed && s.steps.count > 1 && s.delays.count == s.steps.count - 1 { d["delays"] = s.delays }; v = d }
+                if s.timed && s.steps.count > 1 && s.delays.count == s.steps.count - 1 { d["delays"] = s.delays }
+                if s.press > 0 { d["hold"] = Int(s.press) }
+                if s.rep { d["repeat"] = true; d["gap"] = Int(s.gap) }
+                v = d }
         case "taphold":
             guard s.hold != nil else { s.err = T("Hold") + ": " + T("Choose"); return }
             v = ["type": "taphold", "tap": s.tap ?? "self", "hold": s.hold!, "ms": Int(s.holdMs)] as Dict
         case "toggle":
-            var combo = J.s(s.tog)
-            if let d = s.tog as? Dict, let a = Model.action(J.s(d["id"])) { combo = a.2 }
+            let combo = Model.oneCombo(s.tog)
             v = (combo ?? "").isEmpty ? nil : ["type": "toggle", "key": combo!] as Dict
         case "nextprofile": v = ["type": "nextprofile"] as Dict
-        case "turbo": v = s.tkey == nil ? nil : ["type": "turbo", "key": s.tkey!, "rate": Int(s.rate)] as Dict
+        case "turbo": let combo = Model.oneCombo(s.tkey); v = (combo ?? "").isEmpty ? nil : ["type": "turbo", "key": combo!, "rate": Int(s.rate)] as Dict
         case "action": v = ["type": "action", "id": s.actionId] as Dict
         case "click": v = ["type": "click", "click": s.clickId] as Dict
         case "disable": v = ["type": "disable"] as Dict

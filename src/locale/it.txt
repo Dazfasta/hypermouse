@@ -395,3 +395,11 @@ Dati inclusi nell’invio: {}
 Invia
 Grazie! Il tuo commento è stato inviato
 Invio non riuscito. Verifica la connessione a Internet
+Aggiungi clic
+Aggiunge un clic del mouse alla macro
+Tieni premuto ogni tasto (ms)
+Per quanto tempo resta premuto ogni tasto o clic. 0 = un tocco rapido.
+Ripeti finché non premo di nuovo
+Una pressione avvia, la successiva ferma
+Pausa tra le ripetizioni (ms)
+Attesa prima che la macro ricominci. 1000 ms = 1 secondo.

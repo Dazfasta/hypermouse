@@ -395,3 +395,11 @@ Envoyé aussi : {}
 Envoyer
 Merci ! Votre avis a été envoyé
 Envoi impossible – vérifiez internet
+Ajouter un clic
+Ajoute un clic de souris à la macro
+Maintenir chaque appui (ms)
+Durée de maintien de chaque touche ou clic. 0 = un appui rapide.
+Répéter jusqu'au prochain appui
+Un appui démarre, le suivant arrête
+Pause entre les répétitions (ms)
+Temps d'attente avant que la macro recommence. 1000 ms = 1 seconde.

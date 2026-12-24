@@ -209,7 +209,7 @@ static class Keys2 {
 }
 
 static class Model {
-    public const string Version = "1.2.6";
+    public const string Version = "1.2.7";
     public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Hypermouse");
     public static readonly string Store = Path.Combine(Dir, "profiles.json");
     public static readonly string Backups = Path.Combine(Dir, "backups");
@@ -334,6 +334,7 @@ static class Model {
         var outp = new List<string>();
         for (int i = 0; i < parts.Length - 1; i++) { string n; outp.Add(names.TryGetValue(parts[i], out n) ? n : parts[i]); }
         string key = parts[parts.Length - 1];
+        if (key.StartsWith("BTN_")) { var c = Clicks.FirstOrDefault(x => x[0] != "double" && x[2] == key); outp.Add(c != null ? Tr.T(c[1]) : key); return string.Join("+", outp); }
         if (key.StartsWith("KEY_")) key = key.Substring(4);
         if (key == "LEFTMETA" || key == "RIGHTMETA") key = "Win";
         else if (key.Length >= 3 && !(key[0] == 'F' && char.IsDigit(key[1])) && !key.StartsWith("KP")) key = key.Substring(0, 1) + key.Substring(1).ToLowerInvariant();
@@ -349,6 +350,11 @@ static class Model {
             if (t == "click") { var c = Click(J.S(J.Get(d, "click"))); return c != null ? Tr.T(c[1]) : Tr.T("Click"); }
         }
         return ComboLabel(J.S(v));
+    }
+    // what a KeyPicker holds -> one key, shortcut or mouse button (or null)
+    public static string OneCombo(object v) {
+        var d = J.D(v); if (d == null) return J.S(v);
+        var a = Action(J.S(J.Get(d, "id"))) ?? Click(J.S(J.Get(d, "click"))); return a != null ? a[2] : null;
     }
     public static string Pretty(object v) {
         string t = J.Type(v);

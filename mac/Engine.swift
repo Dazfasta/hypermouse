@@ -225,6 +225,7 @@ enum Engine {
     private static var shiftHeld = false
     private static var held = [String: Running]()
     private static var toggled = Set<String>()
+    private static var loops = [String: Running]()       // macros that repeat until the next press
     private static let gate = NSLock()
     private static let work = DispatchQueue(label: "hypermouse.actions")
     private static var tap: CFMachPort?
@@ -364,6 +365,10 @@ enum Engine {
         if let c = simpleCombo(v, src) { Out.comboUp(c) }
     }
 
+    private static func nap(_ r: Running, _ ms: Int) {   // a pause that ends at once when the macro is stopped
+        let end = CFAbsoluteTimeGetCurrent() + Double(min(ms, 5000)) / 1000
+        while !r.stop { let left = end - CFAbsoluteTimeGetCurrent(); if left <= 0 { return }; usleep(useconds_t(min(left, 0.02) * 1_000_000)) }
+    }
     private static func press(_ src: String, _ r: Running) {
         let d = r.value as? Dict ?? [:]
         switch r.kind {
@@ -381,15 +386,23 @@ enum Engine {
         case "macro":
             let steps = ((d["steps"] as? [Any]) ?? []).compactMap { J.s($0) }
             let delays = d["delays"] as? [Any]; let delay = J.n(d["delay"], 0)
-            work.async {
+            guard !steps.isEmpty else { break }
+            let hold = max(8, min(5000, J.n(d["hold"], 0))), gap = max(10, min(5000, J.n(d["gap"], 0)))
+            let round: (Running) -> Void = { run in
                 for (j, st) in steps.enumerated() {
-                    if j > 0 {
-                        let ms = delays != nil && j - 1 < delays!.count ? J.n(delays![j - 1], delay) : delay
-                        if ms > 0 { usleep(useconds_t(min(ms, 5000) * 1000)) }
-                    }
-                    Out.tap(st)
+                    if j > 0 { nap(run, delays != nil && j - 1 < delays!.count ? J.n(delays![j - 1], delay) : delay) }
+                    if run.stop { return }
+                    Out.comboDown(st); nap(run, hold); Out.comboUp(st)
                 }
             }
+            if !J.b(d["repeat"], false) { let once = Running("macro", nil); work.async { round(once) }; break }
+            let id = src + "|" + (shiftHeld ? "shift" : "")
+            let loop = Running("macro", nil)
+            gate.lock()
+            if let old = loops.removeValue(forKey: id) { old.stop = true; gate.unlock(); break }
+            loops[id] = loop
+            gate.unlock()
+            Thread.detachNewThread { while !loop.stop { round(loop); nap(loop, gap) } }
         case "turbo":
             guard let combo = J.s(d["key"]), !combo.isEmpty else { break }
             let rate = max(1, min(30, J.n(d["rate"], 10)))
@@ -428,6 +441,7 @@ enum Engine {
     static func releaseAll() {
         gate.lock()
         let hs = held; held.removeAll(); let tg = toggled; toggled.removeAll(); shiftHeld = false
+        for l in loops.values { l.stop = true }; loops.removeAll()
         gate.unlock()
         for (src, r) in hs {
             r.stop = true

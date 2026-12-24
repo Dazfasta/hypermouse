@@ -63,6 +63,7 @@ enum TestMode {
             "BTN_EXTRA": ["type": "macro", "steps": ["KEY_A", "KEY_B", "KEY_C"], "delay": 40],
             "BTN_MIDDLE": ["type": "turbo", "key": "KEY_T", "rate": 10],
             "XUpScroll": ["type": "text", "text": "Hej då!"],
+            "BTN_FORWARD": ["type": "macro", "steps": ["KEY_R"], "hold": 142, "repeat": true, "gap": 100],
             "XDownScroll": ["type": "disable"],
             "BTN_9": "Super-KEY_C"]]]
         Model.settings["backups"] = false
@@ -82,7 +83,10 @@ enum TestMode {
             ("scroll up -> text", { wheel(1) }, 0.8, { $0.map { String($0.split(separator: "|").last ?? "") }.joined() == "Hej då!" }),
             ("scroll down -> disabled", { wheel(-1) }, 0.6, { $0.isEmpty }),
             ("button 9 -> Cmd+C", { post(.otherMouseDown, 8); post(.otherMouseUp, 8) }, 0.6, { $0 == ["cmd+c|c"] }),
-            ("unbound button 6 -> passes", { post(.otherMouseDown, 5); post(.otherMouseUp, 5) }, 0.5, { $0.isEmpty }),
+            ("button 6 -> R again and again for 1 s", { post(.otherMouseDown, 5); post(.otherMouseUp, 5); usleep(1_000_000); post(.otherMouseDown, 5); post(.otherMouseUp, 5) }, 2.0,
+                { (4...6).contains($0.count) && $0.allSatisfy { $0.hasPrefix("r") } }),
+            ("stopped", {}, 0.6, { $0.isEmpty }),
+            ("unbound button 7 -> passes", { post(.otherMouseDown, 6); post(.otherMouseUp, 6) }, 0.5, { $0.isEmpty }),
         ]
         var k = 0, pass = 0
         func next() {

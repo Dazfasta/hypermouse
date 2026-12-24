@@ -970,15 +970,15 @@ class AddProgramForm : Form {
 
 // A key or a common action/click: click to press a key, ▾ for a list.
 class KeyPicker : FlowLayoutPanel {
-    public object Value; Button btn; BindDialog dlg; bool allowSelf, allowClicks;
-    public KeyPicker(BindDialog d, object value, bool self, bool clicks) {
-        dlg = d; Value = value; allowSelf = self; allowClicks = clicks;
+    public object Value; Button btn, more; BindDialog dlg; 
+    public KeyPicker(BindDialog d, object value, bool self, bool twice) {   // twice: also offer a double click
+        dlg = d; Value = value;
         AutoSize = true; WrapContents = false; BackColor = Color.Transparent; Margin = new Padding(0);
         btn = Th.Button("", false); btn.Click += (s, e) => dlg.StartCapture(this);
-        var more = Th.Button("▾", false); more.AutoSize = false; more.Size = new Size(30, btn.PreferredSize.Height);
+        more = Th.Button("▾", false); more.AutoSize = false; more.Width = 32;
         var m = new ContextMenuStrip();
-        if (allowSelf) m.Items.Add(Tr.T("Normal button"), null, (s, e) => Set("self"));
-        if (allowClicks) foreach (var c in Model.Clicks) { string id = c[0]; m.Items.Add(Tr.T(c[1]), null, (s, e) => Set(J.Obj("type", "click", "click", id))); }
+        if (self) m.Items.Add(Tr.T("Normal button"), null, (s, e) => Set("self"));
+        foreach (var c in Model.Clicks) if (twice || c[0] != "double") { string id = c[0]; m.Items.Add(Tr.T(c[1]), null, (s, e) => Set(J.Obj("type", "click", "click", id))); }
         foreach (var a in Model.Actions) { string id = a[0]; m.Items.Add(Tr.T(a[1]), null, (s, e) => Set(J.Obj("type", "action", "id", id))); }
         more.Click += (s, e) => m.Show(more, new Point(0, more.Height));
         new ToolTip().SetToolTip(more, Tr.T("Pick from a list"));
@@ -986,12 +986,12 @@ class KeyPicker : FlowLayoutPanel {
         Refresh2();
     }
     public void Set(object v) { Value = v; Refresh2(); }
-    public void Refresh2() { btn.Text = dlg.Cap == (object)this ? Tr.T("Press a key…") : (Value == null ? Tr.T("Choose") : Model.SimpleLabel(Value)); }
+    public void Refresh2() { btn.Text = dlg.Cap == (object)this ? Tr.T("Press a key…") : (Value == null ? Tr.T("Choose") : Model.SimpleLabel(Value)); more.Height = btn.PreferredSize.Height; }
 }
 
 class BindDialog : Form {
     public object Result;
-    public object Cap;   // "key" | "macro" | "turbo" | KeyPicker
+    public object Cap;   // "key" | "macro" | KeyPicker
     static readonly string[][] Basic = { new[] { "action", "Common action" }, new[] { "key", "Key or shortcut" }, new[] { "click", "Mouse click" }, new[] { "disable", "Do nothing (disable button)" }, new[] { "script", "Run command / script" } };
     static readonly string[][] Advanced = { new[] { "taphold", "Tap / hold (two actions)" }, new[] { "toggle", "Hold down (press again to let go)" },
         new[] { "macro", "Macro (several keys)" }, new[] { "turbo", "Turbo (hold = repeat)" }, new[] { "text", "Type text" },
@@ -1000,9 +1000,9 @@ class BindDialog : Form {
     ComboBox kind, act, clk;
     Dictionary<string, Panel> panels = new Dictionary<string, Panel>();
     Panel body;
-    string key, tkey; List<string> steps = new List<string>(); List<long> delays = new List<long>(); Stopwatch lastT;
-    Button keyBtn, tkeyBtn, recBtn; Label stepsL; Toggle timed; NumericUpDown delay, rate, holdMs; TextBox txt, cmd;
-    KeyPicker tap, hold, tog;
+    string key; List<string> steps = new List<string>(); List<long> delays = new List<long>(); Stopwatch lastT;
+    Button keyBtn, recBtn; Label stepsL; Toggle timed, repeat; NumericUpDown delay, rate, holdMs, press, gap; TextBox txt, cmd;
+    KeyPicker tap, hold, tog, tkey;
     Label err;
 
     public BindDialog(string title, object value, bool allowHold) {
@@ -1012,7 +1012,6 @@ class BindDialog : Form {
         string t = J.Type(value) ?? "action";
         var vd = J.D(value) ?? new Dictionary<string, object>();
         if (t == "key") key = J.S(value);
-        if (t == "turbo") tkey = J.S(J.Get(vd, "key"));
         if (t == "macro") {
             steps = (J.L(J.Get(vd, "steps")) ?? new List<object>()).Select(x => J.S(x)).Where(x => x != null).ToList();
             delays = (J.L(J.Get(vd, "delays")) ?? new List<object>()).Select(x => J.N(x, 0)).ToList();
@@ -1073,14 +1072,28 @@ class BindDialog : Form {
         timed = new Toggle { On = delays.Count > 0 }; timed.Changed += (s, e) => delayRow.Visible = !timed.On;
         delay = new NumericUpDown { Minimum = 0, Maximum = 2000, Increment = 10, Width = 80, Value = t == "macro" ? Math.Min(2000, J.N(J.Get(vd, "delay"), 50)) : Math.Min(2000, Model.SetN("macro_delay")) }; Th.Style(delay);
         delayRow = new Row(Tr.T("Pause between keys (ms)"), null).Add(delay); delayRow.Visible = !timed.On;
+        var mv = t == "macro" ? vd : new Dictionary<string, object>();
+        var addClick = Th.Button(Tr.T("Add click") + "  ▾", false); var cm = new ContextMenuStrip();
+        foreach (var c in Model.Clicks) if (c[0] != "double") { string b = c[2]; cm.Items.Add(Tr.T(c[1]), null, (s, e) => AddStep(b)); }
+        addClick.Click += (s, e) => cm.Show(addClick, new Point(0, addClick.Height));
+        new ToolTip().SetToolTip(addClick, Tr.T("Adds a mouse click to the macro"));
+        press = new NumericUpDown { Minimum = 0, Maximum = 2000, Increment = 10, Width = 80, Value = Math.Max(0, Math.Min(2000, J.N(J.Get(mv, "hold"), 0))) }; Th.Style(press);
+        new ToolTip().SetToolTip(press, Tr.T("How long each key or click is held down. 0 = a quick tap."));
+        gap = new NumericUpDown { Minimum = 0, Maximum = 5000, Increment = 10, Width = 80, Value = Math.Max(0, Math.Min(5000, J.N(J.Get(mv, "gap"), 100))) }; Th.Style(gap);
+        new ToolTip().SetToolTip(gap, Tr.T("Wait time before the macro starts over. 1000 ms = 1 second."));
+        repeat = new Toggle { On = J.B(J.Get(mv, "repeat"), false) }; repeat.Changed += (s, e) => gapRow.Visible = repeat.On;
+        gapRow = new Row(Tr.T("Pause between rounds (ms)"), null).Add(gap); gapRow.Visible = repeat.On;
         Section("macro", Tr.T("Click Record and press the keys one after another. ") + Tr.T("Esc or Stop ends the recording."),
             stepsL, new Row(Tr.T("Keys in order"), null).Add(clear).Add(undo).Add(recBtn),
-            new Row(Tr.T("Record my pauses"), Tr.T("Keep the pauses exactly as you press the keys")).Add(timed), delayRow);
+            new Row(Tr.T("Mouse click"), null).Add(addClick),
+            new Row(Tr.T("Record my pauses"), Tr.T("Keep the pauses exactly as you press the keys")).Add(timed), delayRow,
+            new Row(Tr.T("Hold each press (ms)"), null).Add(press),
+            new Row(Tr.T("Repeat until I press again"), Tr.T("One press starts it, the next press stops it")).Add(repeat), gapRow);
         // turbo
-        tkeyBtn = Th.Button("", false); tkeyBtn.Click += (s, e) => StartCapture("turbo");
+        tkey = new KeyPicker(this, t == "turbo" ? J.Get(vd, "key") : null, false, false);
         rate = new NumericUpDown { Minimum = 1, Maximum = 30, Width = 80, Value = t == "turbo" ? Math.Max(1, Math.Min(30, J.N(J.Get(vd, "rate"), 10))) : Math.Max(1, Math.Min(30, Model.SetN("turbo_rate"))) }; Th.Style(rate);
         Section("turbo", Tr.T("While you hold the mouse button, the key is pressed again and ") + Tr.T("again – like a turbo button. It stops when you let go."),
-            new Row(Tr.T("Repeats"), null).Add(tkeyBtn), new Row(Tr.T("Presses per second"), null).Add(rate));
+            new Row(Tr.T("Repeats"), null).Add(tkey), new Row(Tr.T("Presses per second"), null).Add(rate));
         // script
         cmd = new TextBox { Width = 260, Text = t == "script" ? J.S(J.Get(vd, "command")) ?? "" : "" }; Th.Style(cmd);
         var pick = Th.Button("📂", false); new ToolTip().SetToolTip(pick, Tr.T("Choose a script file"));
@@ -1089,7 +1102,7 @@ class BindDialog : Form {
 
         UpdateLabels(); ShowKind();
     }
-    Row delayRow;
+    Row delayRow, gapRow;
 
     void Section(string id, string desc, params Control[] items) {
         var p = new Panel { Dock = DockStyle.Fill, BackColor = Th.Bg, Visible = false };
@@ -1107,16 +1120,15 @@ class BindDialog : Form {
         StopCapture();
         foreach (var kv in panels) kv.Value.Visible = kv.Key == Kind;
         err.Text = "";
-        int h = Kind == "macro" ? 470 : Kind == "taphold" || Kind == "turbo" ? 380 : 300;
+        int h = Kind == "macro" ? 650 : Kind == "taphold" || Kind == "turbo" ? 380 : 300;
         ClientSize = new Size(ClientSize.Width, h);
     }
     public void StartCapture(object what) { Cap = what; UpdateLabels(); }
     void StopCapture() { Cap = null; UpdateLabels(); }
     void UpdateLabels() {
-        if (tap == null || tog == null || hold == null) return;
-        tap.Refresh2(); hold.Refresh2(); tog.Refresh2();
+        if (tap == null || tog == null || hold == null || tkey == null) return;
+        tap.Refresh2(); hold.Refresh2(); tog.Refresh2(); tkey.Refresh2();
         keyBtn.Text = (Cap as string) == "key" ? Tr.T("Press a key…") : (key != null ? Model.Pretty(key) : Tr.T("Choose key"));
-        tkeyBtn.Text = (Cap as string) == "turbo" ? Tr.T("Press a key…") : (tkey != null ? Model.Pretty(tkey) : Tr.T("Choose key"));
         string s = string.Join(" → ", steps.Select(x => Model.Pretty(x)));
         stepsL.Text = s.Length > 0 ? s : ((Cap as string) == "macro" ? Tr.T("Press keys…") : Tr.T("No keys yet"));
         bool rec = (Cap as string) == "macro";
@@ -1133,20 +1145,20 @@ class BindDialog : Form {
             string combo = KeyCapture.Join(mods, name);
             if (Cap is KeyPicker) { var kp = (KeyPicker)Cap; Cap = null; kp.Set(combo); UpdateLabels(); }
             else if ((string)Cap == "key") { key = combo; StopCapture(); }
-            else if ((string)Cap == "turbo") { tkey = combo; StopCapture(); }
-            else if ((string)Cap == "macro") {
-                if (steps.Count > 0 && lastT != null) {
-                    while (delays.Count > steps.Count - 1) delays.RemoveAt(delays.Count - 1);
-                    while (delays.Count < steps.Count - 1) delays.Add(J.N(delay.Value, 50));
-                    delays.Add(lastT.ElapsedMilliseconds);
-                }
-                lastT = Stopwatch.StartNew();
-                steps.Add(combo); UpdateLabels();
-            }
+            else if ((string)Cap == "macro") AddStep(combo);
             return true;
         }
         if (Cap == null && keyData == Keys.Escape) { DialogResult = DialogResult.Cancel; return true; }
         return base.ProcessCmdKey(ref msg, keyData);
+    }
+    void AddStep(string combo) {
+        if (steps.Count > 0) {
+            while (delays.Count > steps.Count - 1) delays.RemoveAt(delays.Count - 1);
+            while (delays.Count < steps.Count - 1) delays.Add((long)delay.Value);
+            delays.Add((Cap as string) == "macro" && lastT != null ? lastT.ElapsedMilliseconds : (long)delay.Value);
+        }
+        lastT = Stopwatch.StartNew();
+        steps.Add(combo); UpdateLabels();
     }
     void DoSave() {
         object v = null;
@@ -1156,6 +1168,8 @@ class BindDialog : Form {
                 if (steps.Count > 0) {
                     var d = J.Obj("type", "macro", "steps", steps.Cast<object>().ToList(), "delay", (long)delay.Value);
                     if (timed.On && delays.Count == steps.Count - 1 && steps.Count > 1) d["delays"] = delays.Cast<object>().ToList();
+                    if (press.Value > 0) d["hold"] = (long)press.Value;
+                    if (repeat.On) { d["repeat"] = true; d["gap"] = (long)gap.Value; }
                     v = d;
                 }
                 break;
@@ -1163,13 +1177,11 @@ class BindDialog : Form {
                 if (hold.Value == null) { err.Text = Tr.T("Hold") + ": " + Tr.T("Choose"); return; }
                 v = J.Obj("type", "taphold", "tap", tap.Value ?? "self", "hold", hold.Value, "ms", (long)holdMs.Value); break;
             case "toggle": {
-                object tv = tog.Value; string combo = J.S(tv);
-                var a = J.D(tv) != null ? Model.Action(J.S(J.Get(J.D(tv), "id"))) : null;
-                if (a != null) combo = a[2];
+                string combo = Model.OneCombo(tog.Value);
                 v = string.IsNullOrEmpty(combo) ? null : J.Obj("type", "toggle", "key", combo); break;
             }
             case "nextprofile": v = J.Obj("type", "nextprofile"); break;
-            case "turbo": v = tkey != null ? J.Obj("type", "turbo", "key", tkey, "rate", (long)rate.Value) : null; break;
+            case "turbo": { string combo = Model.OneCombo(tkey.Value); v = string.IsNullOrEmpty(combo) ? null : J.Obj("type", "turbo", "key", combo, "rate", (long)rate.Value); break; }
             case "action": v = J.Obj("type", "action", "id", Model.Actions[Math.Max(0, act.SelectedIndex)][0]); break;
             case "click": v = J.Obj("type", "click", "click", Model.Clicks[Math.Max(0, clk.SelectedIndex)][0]); break;
             case "disable": v = J.Obj("type", "disable"); break;

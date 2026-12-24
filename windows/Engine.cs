@@ -375,6 +375,7 @@ static class Engine {
     static bool shiftHeld;
     static readonly Dictionary<string, Running> held = new Dictionary<string, Running>();
     static readonly HashSet<string> toggled = new HashSet<string>();
+    static readonly Dictionary<string, Running> loops = new Dictionary<string, Running>();   // macros that repeat until the next press
     static readonly BlockingCollection<Action> work = new BlockingCollection<Action>();
     static IntPtr hook = IntPtr.Zero, winHook = IntPtr.Zero;
     static Native.HookProc hookProc;
@@ -516,6 +517,12 @@ static class Engine {
         string c = SimpleCombo(v, src); if (c != null) Out.ComboUp(c);
     }
 
+    [DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint ms);
+    [DllImport("winmm.dll")] static extern uint timeEndPeriod(uint ms);
+    static void Nap(Running r, long ms) {   // a pause that ends at once when the macro is stopped
+        var sw = Stopwatch.StartNew(); long left = Math.Min(ms, 5000);
+        while (left > 0 && !r.Stop) { Thread.Sleep((int)Math.Min(left, 10)); left = Math.Min(ms, 5000) - sw.ElapsedMilliseconds; }
+    }
     static void Press(string src, Running r) {
         var d = J.D(r.Value);
         switch (r.Kind) {
@@ -543,15 +550,28 @@ static class Engine {
                 var steps = (J.L(J.Get(d, "steps")) ?? new List<object>()).Select(x => J.S(x)).Where(x => x != null).ToList();
                 var delays = J.L(J.Get(d, "delays"));
                 long delay = J.N(J.Get(d, "delay"), 0);
-                work.Add(() => {
-                    for (int j = 0; j < steps.Count; j++) {
-                        if (j > 0) {
-                            long ms = delays != null && j - 1 < delays.Count ? J.N(delays[j - 1], delay) : delay;
-                            if (ms > 0) Thread.Sleep((int)Math.Min(ms, 5000));
-                        }
-                        Out.Tap(steps[j]);
+                int press = (int)Math.Max(8, Math.Min(5000, J.N(J.Get(d, "hold"), 0))), gap = (int)Math.Max(10, Math.Min(5000, J.N(J.Get(d, "gap"), 0)));
+                Action<Running> round = run => {
+                    for (int j = 0; j < steps.Count && !run.Stop; j++) {
+                        if (j > 0) Nap(run, delays != null && j - 1 < delays.Count ? J.N(delays[j - 1], delay) : delay);
+                        if (run.Stop) return;
+                        Out.ComboDown(steps[j]);
+                        try { Nap(run, press); } finally { Out.ComboUp(steps[j]); }
                     }
-                });
+                };
+                if (steps.Count == 0) break;
+                if (!J.B(J.Get(d, "repeat"), false)) { var once = new Running(); work.Add(() => round(once)); break; }
+                string key = src + "|" + Json.Write(r.Value);
+                var loop = new Running();
+                lock (gate) {
+                    Running old;
+                    if (loops.TryGetValue(key, out old)) { old.Stop = true; loops.Remove(key); break; }
+                    loops[key] = loop;
+                }
+                new Thread(() => {
+                    timeBeginPeriod(1);   // exact pauses, only while the macro runs
+                    try { while (!loop.Stop) { round(loop); Nap(loop, gap); } } finally { timeEndPeriod(1); }
+                }) { IsBackground = true, Name = "macro" }.Start();
                 break;
             }
             case "turbo": {
@@ -608,7 +628,8 @@ static class Engine {
     // let go of everything (profile switch, emergency stop, exit)
     public static void ReleaseAll() {
         List<KeyValuePair<string, Running>> hs; List<string> tg;
-        lock (gate) { hs = held.ToList(); held.Clear(); tg = toggled.ToList(); toggled.Clear(); shiftHeld = false; }
+        lock (gate) { hs = held.ToList(); held.Clear(); tg = toggled.ToList(); toggled.Clear(); shiftHeld = false;
+            foreach (var l in loops.Values) l.Stop = true; loops.Clear(); }
         foreach (var kv in hs) {
             var r = kv.Value; r.Stop = true;
             if (r.Kind == "taphold") {

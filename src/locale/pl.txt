@@ -395,3 +395,11 @@ Wysyłane także: {}
 Wyślij
 Dziękujemy! Opinia została wysłana
 Nie udało się wysłać – sprawdź internet
+Dodaj kliknięcie
+Dodaje kliknięcie myszą do makra
+Przytrzymaj każde naciśnięcie (ms)
+Jak długo trzymany jest każdy klawisz lub kliknięcie. 0 = krótkie naciśnięcie.
+Powtarzaj, aż nacisnę ponownie
+Jedno naciśnięcie uruchamia, następne zatrzymuje
+Przerwa między powtórzeniami (ms)
+Czas oczekiwania, zanim makro zacznie od nowa. 1000 ms = 1 sekunda.

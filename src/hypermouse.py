@@ -214,6 +214,8 @@ def pretty(v):
     parts = v.split("-")
     names = {"C": "Ctrl", "Shift": "Shift", "Alt": "Alt", "Super": "Super"}
     out = [names.get(p, p) for p in parts[:-1]]
+    if parts[-1].startswith("BTN_"):
+        return simple_label(v)
     key = parts[-1].removeprefix("KEY_")
     return "+".join(out + [key.capitalize() if len(key) > 3 and not key.startswith("F") else key])
 
@@ -525,10 +527,19 @@ class LightingRows:
             self.on_change(self.value())
 
 
+def one_combo(v):
+    """What a KeyPicker holds -> one key, shortcut or mouse button (or None)."""
+    if isinstance(v, dict):
+        if v.get("id") in ACTION:
+            return ACTION[v["id"]][2]
+        return CLICK[v["click"]][2][0] if v.get("click") in CLICK else None
+    return v if isinstance(v, str) and v else None
+
+
 class KeyPicker(Gtk.Box):
     """A key, shortcut, common action or click: click to press a key, ▾ to pick from a list."""
 
-    def __init__(self, dialog, value, allow_self=False, allow_clicks=True):
+    def __init__(self, dialog, value, allow_self=False, double=True):
         super().__init__(css_classes=["linked"], valign=Gtk.Align.CENTER)
         self.dialog, self.value = dialog, value
         self.btn = Gtk.Button(tooltip_text=_("Click, then press a key or mouse button"))
@@ -536,7 +547,7 @@ class KeyPicker(Gtk.Box):
         self.append(self.btn)
         lb = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         opts = ([("self", _("Normal button"))] if allow_self else []) + \
-               ([({"type": "click", "click": c[0]}, _(c[1])) for c in CLICKS] if allow_clicks else []) + \
+               ([({"type": "click", "click": c[0]}, _(c[1])) for c in CLICKS if double or c[0] != "double"]) + \
                [({"type": "action", "id": a[0]}, _(a[1])) for a in ACTIONS]
         for v, label in opts:
             lb.append(Gtk.Label(label=label, xalign=0, margin_start=8, margin_end=8, margin_top=4, margin_bottom=4))
@@ -567,14 +578,13 @@ class BindDialog(Adw.Dialog):
     def __init__(self, title, value, allow_turbo, on_save):
         super().__init__(title=title, content_width=460)
         self.on_save = on_save
-        self.capture = None  # "key" | "macro" | "turbo" | KeyPicker
+        self.capture = None  # "key" | "macro" | KeyPicker
         t = btype(value) or "action"
         vd = value if isinstance(value, dict) else {}
         self.key = value if t == "key" else None
         self.steps = list(vd.get("steps", [])) if t == "macro" else []
         self.delays = list(vd.get("delays") or []) if t == "macro" else []
         self.last_t = None
-        self.tkey = vd.get("key") if t == "turbo" else None
         types = self.BASIC + [x for x in self.ADVANCED if SETTINGS.get("advanced") or x[0] == t]
         no_hold = ("turbo", "taphold")
         self.types = [x for x in types if allow_turbo or x[0] not in no_hold]
@@ -647,7 +657,7 @@ class BindDialog(Adw.Dialog):
         self.g_toggle = Adw.PreferencesGroup(description=_("Press once and the key stays held down (great for auto-walk). ") +
                                                          _("Press again to let go."))
         r = Adw.ActionRow(title=_("Holds down"), tooltip_text=_("This key stays pressed until you press the button again"))
-        self.tog = KeyPicker(self, vd.get("key") if t == "toggle" else None, allow_clicks=False)
+        self.tog = KeyPicker(self, vd.get("key") if t == "toggle" else None, double=False)
         r.add_suffix(self.tog)
         self.g_toggle.add(r)
         page.add(self.g_toggle)
@@ -691,9 +701,21 @@ class BindDialog(Adw.Dialog):
         self.steps_row.add_suffix(undo)
         self.steps_row.add_suffix(clear)
         self.g_macro.add(self.steps_row)
+        r = Adw.ActionRow(title=_("Mouse click"), tooltip_text=_("Adds a mouse click to the macro"))
+        box, pop = Gtk.Box(orientation=Gtk.Orientation.VERTICAL), Gtk.Popover()
+        for c in CLICKS:
+            if c[0] != "double":
+                b = Gtk.Button(label=_(c[1]), css_classes=["flat"])
+                b.connect("clicked", lambda _b, k=c[2][0]: (pop.popdown(), self.add_step(k)))
+                box.append(b)
+        pop.set_child(box)
+        self.add_click = Gtk.MenuButton(label=_("Add click"), popover=pop, valign=Gtk.Align.CENTER,
+                                        tooltip_text=_("Adds a mouse click to the macro"))
+        r.add_suffix(self.add_click)
+        self.g_macro.add(r)
         self.timed = Adw.SwitchRow(title=_("Record my pauses"), subtitle=_("Keep the pauses exactly as you press the keys"),
                                    active=bool(self.delays))
-        self.timed.connect("notify::active", lambda *_: self.delay.set_visible(not self.timed.get_active()))
+        self.timed.connect("notify::active", lambda *_: (self.delay.set_visible(not self.timed.get_active()), self.fit()))
         self.g_macro.add(self.timed)
         self.delay = Adw.SpinRow.new_with_range(0, 2000, 10)
         self.delay.set_title(_("Pause between keys (ms)"))
@@ -701,15 +723,30 @@ class BindDialog(Adw.Dialog):
         self.delay.set_value(int(vd.get("delay", 50)) if t == "macro" else int(SETTINGS.get("macro_delay", 50)))
         self.delay.set_visible(not self.delays)
         self.g_macro.add(self.delay)
+        mv = vd if t == "macro" else {}
+        self.press = Adw.SpinRow.new_with_range(0, 2000, 10)
+        self.press.set_title(_("Hold each press (ms)"))
+        self.press.set_tooltip_text(_("How long each key or click is held down. 0 = a quick tap."))
+        self.press.set_value(int(mv.get("hold", 0)))
+        self.g_macro.add(self.press)
+        self.repeat = Adw.SwitchRow(title=_("Repeat until I press again"), active=bool(mv.get("repeat")),
+                                    subtitle=_("One press starts it, the next press stops it"))
+        self.g_macro.add(self.repeat)
+        self.gap = Adw.SpinRow.new_with_range(0, 5000, 10)
+        self.gap.set_title(_("Pause between rounds (ms)"))
+        self.gap.set_tooltip_text(_("Wait time before the macro starts over. 1000 ms = 1 second."))
+        self.gap.set_value(int(mv.get("gap", 100)))
+        self.gap.set_visible(self.repeat.get_active())
+        self.repeat.connect("notify::active", lambda *_: (self.gap.set_visible(self.repeat.get_active()), self.fit()))
+        self.g_macro.add(self.gap)
         page.add(self.g_macro)
 
         # turbo
         self.g_turbo = Adw.PreferencesGroup(description=_("While you hold the mouse button, the key is pressed again and ") +
                                                         _("again – like a turbo button. It stops when you let go."))
         r = Adw.ActionRow(title=_("Repeats"))
-        self.tkey_btn = Gtk.Button(valign=Gtk.Align.CENTER, tooltip_text=_("Click, then press the key to repeat"))
-        self.tkey_btn.connect("clicked", lambda *_: self.start_capture("turbo"))
-        r.add_suffix(self.tkey_btn)
+        self.tkey = KeyPicker(self, vd.get("key") if t == "turbo" else None, double=False)
+        r.add_suffix(self.tkey)
         self.g_turbo.add(r)
         self.rate = Adw.SpinRow.new_with_range(1, 30, 1)
         self.rate.set_title(_("Presses per second"))
@@ -750,12 +787,20 @@ class BindDialog(Adw.Dialog):
                           ("disable", self.g_disable), ("taphold", self.g_taphold), ("toggle", self.g_toggle),
                           ("nextprofile", self.g_next)):
             grp.set_visible(k == name)
+        self.fit()
+
+    def fit(self):
+        """The window grows and shrinks with what is shown (Adw.Dialog only does it once by itself)."""
+        def now():
+            if self.get_child():
+                self.set_content_height(self.get_child().measure(Gtk.Orientation.VERTICAL, 460)[1])
+            return False
+        GLib.idle_add(now)
 
     def update_labels(self):
-        for kp in (self.tap, self.hold, self.tog):
+        for kp in (self.tap, self.hold, self.tog, self.tkey):
             kp.refresh()
         self.key_btn.set_label(_("Press a key…") if self.capture == "key" else (pretty(self.key) if self.key else _("Choose key")))
-        self.tkey_btn.set_label(_("Press a key…") if self.capture == "turbo" else (pretty(self.tkey) if self.tkey else _("Choose key")))
         txt = " → ".join(pretty(x) for x in self.steps)
         self.steps_row.set_title(txt or (_("Press keys…") if self.capture == "macro" else _("No keys yet")))
         self.rec_btn.set_label(_("Stop") if self.capture == "macro" else _("Record"))
@@ -796,17 +841,19 @@ class BindDialog(Adw.Dialog):
         elif self.capture == "key":
             self.key = combo
             self.stop_capture()
-        elif self.capture == "turbo":
-            self.tkey = combo
-            self.stop_capture()
         elif self.capture == "macro":
-            now = time.monotonic()
-            if self.steps and self.last_t is not None:
-                self.delays = self.delays[:len(self.steps) - 1] + [int((now - self.last_t) * 1000)]
-            self.last_t = now
-            self.steps.append(combo)
-            self.update_labels()
+            self.add_step(combo)
         return True
+
+    def add_step(self, combo):
+        now, rec = time.monotonic(), self.capture == "macro"
+        if self.steps:
+            pause = int((now - self.last_t) * 1000) if rec and self.last_t is not None else int(self.delay.get_value())
+            n = len(self.steps) - 1
+            self.delays = (self.delays + [int(self.delay.get_value())] * n)[:n] + [pause]
+        self.last_t = now
+        self.steps.append(combo)
+        self.update_labels()
 
     def pick_file(self, *_p):
         fd = Gtk.FileDialog(title=_("Choose a script"))
@@ -829,19 +876,23 @@ class BindDialog(Adw.Dialog):
             v = {"type": "macro", "steps": list(self.steps), "delay": int(self.delay.get_value())} if self.steps else None
             if v and self.timed.get_active() and len(self.delays) == len(self.steps) - 1:
                 v["delays"] = list(self.delays)
+            if v and self.press.get_value():
+                v["hold"] = int(self.press.get_value())
+            if v and self.repeat.get_active():
+                v.update(repeat=True, gap=int(self.gap.get_value()))
         elif k == "taphold":
             if not self.hold.value:
                 self.hold.btn.add_css_class("error")
                 return
             v = {"type": "taphold", "tap": self.tap.value, "hold": self.hold.value, "ms": int(self.hold_ms.get_value())}
         elif k == "toggle":
-            tv_ = self.tog.value
-            combo = ACTION[tv_["id"]][2] if isinstance(tv_, dict) and tv_.get("id") in ACTION else tv_
-            v = {"type": "toggle", "key": combo} if isinstance(combo, str) and combo else None
+            combo = one_combo(self.tog.value)
+            v = {"type": "toggle", "key": combo} if combo else None
         elif k == "nextprofile":
             v = {"type": "nextprofile"}
         elif k == "turbo":
-            v = {"type": "turbo", "key": self.tkey, "rate": int(self.rate.get_value())} if self.tkey else None
+            combo = one_combo(self.tkey.value)
+            v = {"type": "turbo", "key": combo, "rate": int(self.rate.get_value())} if combo else None
         elif k == "action":
             v = {"type": "action", "id": ACTIONS[self.act.get_selected()][0]}
         elif k == "click":

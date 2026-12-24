@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.7
+
+- **Mouse clicks in macros:** choose Add click and pick left, right or middle. Works together with keys
+- **Repeat until I press again:** one press starts the macro, the next press stops it. You set the pause between rounds
+- **Hold each press:** how long every key or click in a macro is held down
+- **Turbo and Hold down can use mouse clicks too**, not only keys
+- Windows: the small list button next to a key was almost invisible
+- Linux: the window now grows when you choose Macro, before you had to scroll to see the settings
+
 ## 1.2.6
 
 - **Dark mode is one simple choice:** follow the device, on or off

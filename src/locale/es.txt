@@ -395,3 +395,11 @@ También se envía: {}
 Enviar
 ¡Gracias! Tu comentario se ha enviado
 No se pudo enviar: revisa internet
+Añadir clic
+Añade un clic del ratón a la macro
+Mantener cada pulsación (ms)
+Cuánto se mantiene pulsada cada tecla o clic. 0 = un toque rápido.
+Repetir hasta que vuelva a pulsar
+Una pulsación lo inicia, la siguiente lo detiene
+Pausa entre repeticiones (ms)
+Tiempo de espera antes de que la macro vuelva a empezar. 1000 ms = 1 segundo.

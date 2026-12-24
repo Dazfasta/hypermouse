@@ -395,3 +395,11 @@ Também enviado: {}
 Enviar
 Obrigado! Seu feedback foi enviado
 Não foi possível enviar – verifique a internet
+Adicionar clique
+Adiciona um clique do mouse à macro
+Segurar cada toque (ms)
+Quanto tempo cada tecla ou clique fica pressionado. 0 = um toque rápido.
+Repetir até eu apertar de novo
+Um toque inicia, o próximo para
+Pausa entre repetições (ms)
+Tempo de espera antes de a macro recomeçar. 1000 ms = 1 segundo.

@@ -395,3 +395,11 @@ Wird mitgesendet: {}
 Senden
 Danke! Dein Feedback wurde gesendet
 Senden fehlgeschlagen – Internet prüfen
+Klick hinzufügen
+Fügt dem Makro einen Mausklick hinzu
+Jeden Druck halten (ms)
+Wie lange jede Taste oder jeder Klick gehalten wird. 0 = kurzes Antippen.
+Wiederholen, bis ich erneut drücke
+Ein Druck startet, der nächste stoppt
+Pause zwischen Durchgängen (ms)
+Wartezeit, bevor das Makro neu beginnt. 1000 ms = 1 Sekunde.
