@@ -1,5 +1,5 @@
 """Hypermouse – shared code: paths, settings, xremap config, window detection."""
-import json, os, shutil, subprocess, sys, time
+import json, os, shutil, struct, subprocess, sys, threading, time
 from hm_i18n import _, set_language
 
 APP_ID = "io.github.dazfasta.Hypermouse"
@@ -749,22 +749,66 @@ def next_profile():
     notify(_("{} profile active").format(nxt['name']), _("Switched profile."), 1800)
 
 
+# ---------------- input devices, read from /sys ----------------
+# Opening a device just to ask its name costs a lot: every close waits for the kernel (10-60 ms each).
+def input_devices():
+    """-> [(path, name, looks_like_a_mouse)] for the devices we may read. Opens none of them."""
+    word = struct.calcsize("l") * 8
+
+    def has(ev, kind, bit):
+        with open(f"/sys/class/input/{ev}/device/capabilities/{kind}") as f:
+            words = f.read().split()[::-1]
+        return bit // word < len(words) and bool(int(words[bit // word], 16) >> bit % word & 1)
+    out = []
+    for ev in os.listdir("/sys/class/input") if os.path.isdir("/sys/class/input") else []:
+        if ev.startswith("event") and os.access(f"/dev/input/{ev}", os.R_OK | os.W_OK):
+            try:
+                with open(f"/sys/class/input/{ev}/device/name") as f:
+                    name = f.read().rstrip("\n")
+                out.append((f"/dev/input/{ev}", name, has(ev, "rel", 0) and has(ev, "key", 0x110)))   # REL_X, BTN_LEFT
+            except (OSError, ValueError):
+                pass
+    return out
+
+
 # ---------------- DPI (openrazer, libratbag) ----------------
+_ask = threading.Lock()
+_told = {}
+
+
+def _once(key, ask, keep=5.0):
+    """Several parts of the window want the same list at the same time: ask once, share the answer."""
+    with _ask:
+        if key not in _told or time.monotonic() - _told[key][0] > keep:
+            _told[key] = (0.0, ask())
+            _told[key] = (time.monotonic(), _told[key][1])
+        return _told[key][1]
+
+
+def razer_devices():
+    def ask():
+        from openrazer.client import DeviceManager
+        return list(DeviceManager().devices)
+    return _once("razer", ask)
+
+
+def ratbag_list():
+    return _once("ratbag", lambda: _run(["ratbagctl", "list"]).splitlines()) if shutil.which("ratbagctl") else []
+
+
 def dpi_devices():
     """-> [(backend, id, name, max_dpi)] for mice whose DPI can be set."""
     out = []
     try:
-        from openrazer.client import DeviceManager
-        for d in DeviceManager().devices:
+        for d in razer_devices():
             if d.type == "mouse" and d.has("dpi"):
                 out.append(("openrazer", d.serial, d.name, int(getattr(d, "max_dpi", 0) or 20000)))
     except Exception:
         pass
-    if shutil.which("ratbagctl"):
-        for line in _run(["ratbagctl", "list"]).splitlines():
-            if ":" in line:
-                rid, name = line.split(":", 1)
-                out.append(("ratbag", rid.strip(), name.strip(), 26000))
+    for line in ratbag_list():
+        if ":" in line:
+            rid, name = line.split(":", 1)
+            out.append(("ratbag", rid.strip(), name.strip(), 26000))
     return out
 
 
@@ -815,17 +859,15 @@ def rgb_devices():
     """-> [(backend, id, name)] for mice (and Razer mouse mats) whose colour can be set."""
     out = []
     try:
-        from openrazer.client import DeviceManager
-        for d in DeviceManager().devices:
+        for d in razer_devices():
             if d.type in RGB_TYPES and d.fx.has("static"):
                 out.append(("openrazer", d.serial, d.name))
     except Exception:
         pass
-    if shutil.which("ratbagctl"):
-        for line in _run(["ratbagctl", "list"]).splitlines():
-            if ":" in line:
-                rid, name = line.split(":", 1)
-                out.append(("ratbag", rid.strip(), name.strip()))
+    for line in ratbag_list():
+        if ":" in line:
+            rid, name = line.split(":", 1)
+            out.append(("ratbag", rid.strip(), name.strip()))
     return out
 
 
@@ -919,8 +961,7 @@ def batteries():
     out = []
     try:
         if _bat["devs"] is None or time.monotonic() - _bat["at"] > 60:
-            from openrazer.client import DeviceManager
-            _bat["devs"] = [d for d in DeviceManager().devices if d.type == "mouse" and d.has("battery")]
+            _bat["devs"] = [d for d in razer_devices() if d.type == "mouse" and d.has("battery")]
             _bat["at"] = time.monotonic()
         for d in _bat["devs"]:
             out.append((d.name, int(d.battery_level), bool(d.is_charging)))

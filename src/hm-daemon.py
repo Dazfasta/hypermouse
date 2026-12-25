@@ -3,8 +3,7 @@
 those devices (by path, so a keyboard with a similar name is never grabbed)."""
 import os, shutil, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import evdev
-from hm_common import CONFIG, MICE, read_lines, load, save, xremap_bin
+from hm_common import CONFIG, MICE, input_devices, read_lines, load, save, xremap_bin
 
 xremap = xremap_bin()
 if not xremap:
@@ -14,13 +13,7 @@ if not os.path.exists(CONFIG):
 said = False
 while True:
     names = read_lines(MICE)
-    paths = []
-    for p in evdev.list_devices():
-        try:
-            if evdev.InputDevice(p).name in names:
-                paths.append(p)
-        except OSError:
-            pass
+    paths = [p for p, n, _mouse in input_devices() if n in names]
     if paths:
         break
     if not said:

@@ -7,6 +7,7 @@
 - Windows: **typed text comes out right in slow programs too.** "Type text" could mix up letters in the new Notepad, so that "då" became "åå". It now
   presses the real keys of your own keyboard layout
 - Windows: the number boxes are dark in dark mode
+- Linux: **the window opens three times as fast.** It no longer waits for every keyboard, headset and mouse on the computer to answer first
 
 ## 1.2.7
 

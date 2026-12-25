@@ -160,7 +160,7 @@ def input_problem():
     """-> (text, fix) for what is missing, or None. fix is None, "input" or "gnome-ext"."""
     if not hm.xremap_bin():
         return _("xremap is not installed. Install the xremap package for your desktop (see README)."), None
-    if not evdev.list_devices():
+    if not hm.input_devices():
         return _("No access to your mouse. Log out and in again after installing (or run: sudo usermod -aG input $USER)."), None
     chosen = read_lines(MICE)
     locked = []
@@ -241,15 +241,13 @@ def watch_output(callback, listen):
     while True:
         listen.wait()
         dev = None
-        for p in evdev.list_devices():
-            try:
-                d = evdev.InputDevice(p)
-                if d.name == OUTPUT_NAME:
-                    dev = d
+        for p, n, _mouse in hm.input_devices():
+            if n == OUTPUT_NAME:
+                try:
+                    dev = evdev.InputDevice(p)
                     break
-                d.close()
-            except OSError:
-                pass
+                except OSError:
+                    pass
         if not dev:
             time.sleep(2)
             continue
@@ -275,16 +273,7 @@ def watch_output(callback, listen):
 
 def mice():
     """Namn på alla inkopplade enheter som är möss (utom xremaps egen)."""
-    out = set()
-    for p in evdev.list_devices():
-        try:
-            d = evdev.InputDevice(p)
-            c = d.capabilities()
-            if d.name != OUTPUT_NAME and ec.REL_X in c.get(ec.EV_REL, []) and ec.BTN_LEFT in c.get(ec.EV_KEY, []):
-                out.add(d.name)
-        except OSError:
-            pass
-    return sorted(out, key=str.lower)
+    return sorted({n for _p, n, mouse in hm.input_devices() if mouse and n != OUTPUT_NAME}, key=str.lower)
 
 
 def seen_mice():
@@ -315,7 +304,6 @@ def watch_motion(callback, stop):
     """Lyssnar (utan att fånga) på alla musliknande enheter; en enhet räknas som mus
     först när den flyttar pekaren. Musmattor och tangentbordsmottagare gör aldrig det."""
     open_devs = {}
-    not_mice = set()      # keyboards, pads … – looked at once, never opened again (until unplugged)
 
     def reader(path, dev):
         try:
@@ -332,18 +320,11 @@ def watch_motion(callback, stop):
             except Exception: pass
 
     while not stop.is_set():
-        now = set(evdev.list_devices())
-        not_mice &= now                      # an unplugged device may come back as something else
-        for pth in now - set(open_devs) - not_mice:
+        now = {p for p, n, mouse in hm.input_devices() if mouse and n != OUTPUT_NAME}     # nothing else is ever opened
+        for pth in now - set(open_devs):
             try:
-                d = evdev.InputDevice(pth)
-                c = d.capabilities()
-                if d.name != OUTPUT_NAME and ec.REL_X in c.get(ec.EV_REL, []) and ec.BTN_LEFT in c.get(ec.EV_KEY, []):
-                    open_devs[pth] = d
-                    threading.Thread(target=reader, args=(pth, d), daemon=True).start()
-                else:
-                    not_mice.add(pth)
-                    d.close()
+                d = open_devs[pth] = evdev.InputDevice(pth)
+                threading.Thread(target=reader, args=(pth, d), daemon=True).start()
             except OSError:
                 pass
         for pth in set(open_devs) - now:     # unplugged mouse: let it be found again
@@ -1048,10 +1029,9 @@ class Win(Adw.ApplicationWindow):
         page_prog.add(hgrp)
         self.adv_widgets = [hgrp, self.on_row]
         # DPI per profil
-        self.dpi_devs = dpi_devices()
+        self.dpi_devs, self.rgb_devs = [], []       # asked for beside the window, see find_devices
         self.dpi_grp = Adw.PreferencesGroup(title=_("Mouse speed (DPI)"))
-        mx = max([d[3] for d in self.dpi_devs] or [20000])
-        self.dpi_row = Adw.SpinRow.new_with_range(0, mx, 50)
+        self.dpi_row = Adw.SpinRow.new_with_range(0, 50000, 50)
         self.dpi_row.set_title(_("DPI in this profile"))
         self.dpi_row.set_subtitle(_("0 = don't change. Goes back to normal when you leave the program."))
         self.dpi_row.connect("notify::value", self.on_dpi_changed)
@@ -1059,7 +1039,6 @@ class Win(Adw.ApplicationWindow):
         page_prog.add(self.dpi_grp)
         self.dpi_grp.set_visible(False)
         # RGB per profil (av som standard – slås på i Inställningar)
-        self.rgb_devs = rgb_devices()
         self.rgb_grp = Adw.PreferencesGroup()
         self.rgb_row = Adw.SwitchRow(title=_("Own colour in this profile"), tooltip_text=_("Give this program its own light"),
                                      subtitle=_("Your normal lighting comes back when you leave the program."))
@@ -1218,15 +1197,12 @@ class Win(Adw.ApplicationWindow):
         page_set.add(sgrp)
 
         # RGB – av som standard så att OpenRGB/Polychromatic får vara i fred
-        rgbd = self.rgb_devs if hasattr(self, "rgb_devs") else rgb_devices()
-        rgrp = Adw.PreferencesGroup(title=_("Lighting (RGB)"),
-                                    description=_("Leave it off if another app (OpenRGB, Polychromatic…) controls your lighting.")
-                                    if rgbd else _("No mouse with adjustable lighting found."))
+        rgrp = self.light_grp = Adw.PreferencesGroup(title=_("Lighting (RGB)"))
         modes = [("off", _("Off"), _("Hypermouse leaves your lighting alone")),
                  ("all", _("Whole computer"), _("Same light everywhere")),
                  ("program", _("Per program"), _("Each program can have its own light"))]
-        mrow = Adw.ComboRow(title=_("Lighting"), model=Gtk.StringList.new([m[1] for m in modes]),
-                            sensitive=bool(rgbd) or rgb_mode(SETTINGS) != "off",
+        mrow = self.light_row = Adw.ComboRow(title=_("Lighting"), model=Gtk.StringList.new([m[1] for m in modes]),
+                            sensitive=rgb_mode(SETTINGS) != "off",
                             tooltip_text="\n".join(f"{m[1]}: {m[2]}" for m in modes))
         mrow.set_selected(next(i for i, m in enumerate(modes) if m[0] == rgb_mode(SETTINGS)))
         mrow.set_subtitle(modes[mrow.get_selected()][2])
@@ -1289,17 +1265,15 @@ class Win(Adw.ApplicationWindow):
                 row.add_suffix(Gtk.Image(icon_name="insert-link-symbolic"))
                 row.connect("activated", lambda _r, u=url: Gtk.UriLauncher(uri=u).launch(self, None, None, None))
             about.add(row)
-        if self.dpi_devs:
-            ngrp = Adw.PreferencesGroup(title=_("Normal mouse speed"))
-            nr = Adw.SpinRow.new_with_range(0, max(d[3] for d in self.dpi_devs), 50)
-            nr.set_title(_("Normal DPI"))
-            nr.set_subtitle(_("Used outside profiles with their own DPI. 0 = remember what the mouse had."))
-            nr.set_value(int(SETTINGS.get("dpi_normal") or 0))
-            nr.connect("notify::value", lambda r, _: (SETTINGS.__setitem__("dpi_normal", int(r.get_value())),
-                                                       self.persist(None)))
-            ngrp.add(nr)
-            page_set.add(ngrp)
-            self.adv_widgets.append(ngrp)
+        ngrp = self.normal_grp = Adw.PreferencesGroup(title=_("Normal mouse speed"), visible=False)
+        nr = self.normal_row = Adw.SpinRow.new_with_range(0, 50000, 50)
+        nr.set_title(_("Normal DPI"))
+        nr.set_subtitle(_("Used outside profiles with their own DPI. 0 = remember what the mouse had."))
+        nr.set_value(int(SETTINGS.get("dpi_normal") or 0))
+        nr.connect("notify::value", lambda r, _: (SETTINGS.__setitem__("dpi_normal", int(r.get_value())),
+                                                   self.persist(None)))
+        ngrp.add(nr)
+        page_set.add(ngrp)
         dgrp = Adw.PreferencesGroup(title=_("Defaults for new bindings"))
         for key, title, lo, hi, step in (("turbo_rate", _("Turbo presses per second"), 1, 30, 1),
                                          ("macro_delay", _("Macro pause between keys (ms)"), 0, 2000, 10)):
@@ -1361,6 +1335,7 @@ class Win(Adw.ApplicationWindow):
         if self.is_active():
             self.listen.set()
         threading.Thread(target=watch_output, args=(self.highlight, self.listen), daemon=True).start()
+        threading.Thread(target=self.find_devices, daemon=True).start()
 
     # ---------- hjälp ----------
     @property
@@ -1530,6 +1505,7 @@ class Win(Adw.ApplicationWindow):
         self.rgb_ed.set_visible(bool(self.prof.get("rgb")))
         self._filling_every = False
         self.dpi_grp.set_visible(adv and bool(self.dpi_devs))
+        self.normal_grp.set_visible(adv and bool(self.dpi_devs))
         self.rgb_grp.set_visible(rgb_mode(SETTINGS) == "program" and bool(self.rgb_devs))
         if hasattr(self, "all_ed"):
             self.all_ed.set_visible(rgb_mode(SETTINGS) == "all")
@@ -1890,6 +1866,25 @@ class Win(Adw.ApplicationWindow):
             return False
         self.timers[src] = GLib.timeout_add(350, off)   # held this long, then the CSS fade takes over
         return False
+
+    # ---------- what the mice can do ----------
+    def find_devices(self):
+        """Asking openrazer and libratbag takes a moment, so the window does not wait for it."""
+        dpi, rgb = dpi_devices(), rgb_devices()
+
+        def show():
+            self.dpi_devs, self.rgb_devs = dpi, rgb
+            if dpi:
+                top = max(d[3] for d in dpi)
+                for r in (self.dpi_row, self.normal_row):
+                    if r.get_value() <= top:            # never change a number somebody has chosen
+                        r.get_adjustment().set_upper(top)
+            self.light_grp.set_description(_("Leave it off if another app (OpenRGB, Polychromatic…) controls your lighting.")
+                                           if rgb else _("No mouse with adjustable lighting found."))
+            self.light_row.set_sensitive(bool(rgb) or rgb_mode(SETTINGS) != "off")
+            self.refresh()
+            return False
+        GLib.idle_add(show)
 
     # ---------- saved in the mouse ----------
     def find_memory_mice(self):
