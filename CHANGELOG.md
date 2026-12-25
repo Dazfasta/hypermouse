@@ -4,6 +4,9 @@
 
 - Windows: a new look. Rounded cards, symbols before every button, and lists and switches in the Windows 11 style.
 - Windows: the window takes its colours from your wallpaper. It can be turned off under Settings.
+- Windows: **typed text comes out right in slow programs too.** "Type text" could mix up letters in the new Notepad, so that "då" became "åå". It now
+  presses the real keys of your own keyboard layout
+- Windows: the number boxes are dark in dark mode
 
 ## 1.2.7
 

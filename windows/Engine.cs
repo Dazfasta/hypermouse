@@ -95,12 +95,28 @@ static class Out {
         foreach (var k in ks) Up(k);
     }
     public static void Tap(string combo) { ComboDown(combo); Thread.Sleep(8); ComboUp(combo); }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern short VkKeyScanExW(char c, IntPtr layout);
+    [DllImport("user32.dll")] static extern uint MapVirtualKeyExW(uint code, uint how, IntPtr layout);
+    [DllImport("user32.dll")] static extern IntPtr GetKeyboardLayout(uint thread);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr pid);
+    [DllImport("user32.dll")] static extern short GetKeyState(int vk);
+    /// <summary>The key that writes this character on the keyboard you have, with Shift if it takes that. Null when no single key does.
+    /// Characters sent without a key can overtake each other in programs that are slow to read them (the new Notepad).</summary>
+    static Native.INPUT[] Pressed(char ch) {
+        var lay = GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero)); short k = VkKeyScanExW(ch, lay); if (k == -1) return null;
+        uint vk = (uint)(k & 0xff); int mods = (k >> 8) & 0xff; if (mods > 1) return null; if ((MapVirtualKeyExW(vk, 2, lay) & 0x80000000) != 0) return null; uint sc = MapVirtualKeyExW(vk, 0, lay); if (sc == 0) return null;
+        bool shift = mods == 1; if (char.ToUpper(ch) != char.ToLower(ch) && (GetKeyState(0x14) & 1) != 0) shift = !shift;
+        var l = new List<Native.INPUT>(); Action<ushort, ushort, bool> add = (v, s, up) => { var i = new Native.INPUT { type = 1 }; i.u.ki.wVk = v; i.u.ki.wScan = s; i.u.ki.dwFlags = up ? KEYUP : 0; l.Add(i); };
+        if (shift) add(0x10, 0x2A, false); add((ushort)vk, (ushort)sc, false); add((ushort)vk, (ushort)sc, true); if (shift) add(0x10, 0x2A, true); return l.ToArray();
+    }
     public static void Type(string text) {
         foreach (char ch in text.Replace("\r", "")) {
             if (ch == '\n') { Tap("KEY_ENTER"); continue; }
-            var a = new Native.INPUT[2];
-            for (int j = 0; j < 2; j++) { a[j].type = 1; a[j].u.ki.wScan = ch; a[j].u.ki.dwFlags = UNICODE | (j == 1 ? KEYUP : 0); }
-            Send(a); Thread.Sleep(4);
+            var a = Pressed(ch); bool real = a != null;
+            if (!real) { a = new Native.INPUT[2]; for (int j = 0; j < 2; j++) { a[j].type = 1; a[j].u.ki.wScan = ch; a[j].u.ki.dwFlags = UNICODE | (j == 1 ? KEYUP : 0); } }
+            if (real && a.Length == 4) foreach (var one in a) { Send(new[] { one }); Thread.Sleep(one.u.ki.wVk == 0x10 ? 28 : 12); }      // Shift has to be down before the key comes
+            else { Send(a); Thread.Sleep(real ? 12 : 34); }
         }
     }
 }

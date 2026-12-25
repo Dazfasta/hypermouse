@@ -84,6 +84,14 @@ Simple by default – everything extra lives behind **Settings → Advanced feat
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/2-tap-hold-dialog.png" width="300"> | <img src="docs/screenshots/3-programs.png" width="300"> | <img src="docs/screenshots/4-settings.png" width="300"> |
 
+**On Windows**, in the style of Windows 11 and in the colours of your wallpaper:
+
+<a href="docs/windows.mp4"><img src="docs/windows.webp" alt="Hypermouse on Windows: press a button and its row lights up, make a macro, and give every program a profile of its own"></a>
+
+| Press a button and its row lights up | Macros with your own timing | A profile for every program |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/windows-buttons.jpg" width="300"> | <img src="docs/screenshots/windows-macro.jpg" width="300"> | <img src="docs/screenshots/windows-programs.jpg" width="300"> |
+
 ## Install
 
 ### Windows 10 / 11

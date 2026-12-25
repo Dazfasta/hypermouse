@@ -57,10 +57,15 @@ static class Th {
     [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)] static extern int SetWindowTheme(IntPtr h, string app, string id);
     /// <summary>Dark scrollbars when the rest is dark.</summary>
     public static void Bars(Control c) { Action go = () => { try { SetWindowTheme(c.Handle, Dark ? "DarkMode_Explorer" : "Explorer", null); } catch (Exception) { } }; if (c.IsHandleCreated) go(); else c.HandleCreated += (s, e) => go(); }
+    /// <summary>Windows only draws these two arrows light.</summary>
+    static void Arrows(Control u, Graphics g) {
+        g.Clear(Btn); g.SmoothingMode = SmoothingMode.AntiAlias; float x = u.Width / 2f, h = u.Height;
+        using (var p = new Pen(Dim, 1.4f)) { g.DrawLines(p, new[] { new PointF(x - 3.5f, h * .25f + 2), new PointF(x, h * .25f - 1.5f), new PointF(x + 3.5f, h * .25f + 2) }); g.DrawLines(p, new[] { new PointF(x - 3.5f, h * .75f - 2), new PointF(x, h * .75f + 1.5f), new PointF(x + 3.5f, h * .75f - 2) }); }
+    }
     public static void Style(Control c) {
         if (c is ComboBox) { var cb = (ComboBox)c; cb.BackColor = Menu; cb.ForeColor = Fg; cb.Font = Base; }
         else if (c is TextBox) { c.BackColor = Btn; c.ForeColor = Fg; ((TextBox)c).BorderStyle = BorderStyle.FixedSingle; c.Font = Base; }
-        else if (c is NumericUpDown) { c.BackColor = Btn; c.ForeColor = Fg; ((NumericUpDown)c).BorderStyle = BorderStyle.FixedSingle; c.Font = Base; }
+        else if (c is NumericUpDown) { c.BackColor = Btn; c.ForeColor = Fg; ((NumericUpDown)c).BorderStyle = BorderStyle.FixedSingle; ((NumericUpDown)c).TextAlign = HorizontalAlignment.Center; c.Font = Base; if (Dark) c.Controls[0].Paint += (o, e) => Arrows((Control)o, e.Graphics); }
         else if (c is ListBox) { c.BackColor = Card; c.ForeColor = Fg; ((ListBox)c).BorderStyle = BorderStyle.None; c.Font = Base; }
     }
 }
@@ -75,7 +80,7 @@ class Toggle : Control {
     protected override void OnClick(EventArgs e) { on = !on; Invalidate(); if (Changed != null) Changed(this, e); base.OnClick(e); }
     protected override void OnPaint(PaintEventArgs e) {
         var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(Parent != null ? Parent.BackColor : Th.Card);
+        g.Clear(Fl.Under(this));
         var r = new RectangleF(1, 1, Width - 3, Height - 3); Fl.Fill(g, r, r.Height / 2, on ? Th.Accent : Color.Empty, on ? Color.Empty : Th.Dim);
         float d = Height - (on ? 11 : 13), x = on ? Width - d - 6.5f : 6;
         using (var b = new SolidBrush(on ? Th.AccentFg : Th.Dim)) g.FillEllipse(b, x, (Height - 1 - d) / 2f, d, d);
@@ -100,7 +105,7 @@ class Row : Panel {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
         Height = string.IsNullOrEmpty(sub) ? 54 : 62; BackColor = Th.Card; Margin = new Padding(0, 0, 0, 4); Padding = new Padding(8, 3, 6, 3);
         Box = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            WrapContents = false, BackColor = Th.Card, Padding = new Padding(0, 0, 8, 0) };
+            WrapContents = false, BackColor = Color.Transparent, Padding = new Padding(0, 0, 8, 0) };
         TitleL = new Label { Text = title, UseMnemonic = false, AutoSize = false, Font = Th.Base, ForeColor = Th.Fg, Location = new Point(16, string.IsNullOrEmpty(sub) ? 16 : 10),
             Height = 22, AutoEllipsis = true, BackColor = Color.Transparent };
         Controls.Add(Box); Controls.Add(TitleL);
@@ -493,7 +498,7 @@ class MainForm : Form {
         var hi = Th.Hit;
         System.Windows.Forms.Timer old;
         if (fades.TryGetValue(r, out old)) { old.Stop(); old.Dispose(); fades.Remove(r); }
-        r.BackColor = hi; r.Box.BackColor = hi;
+        r.BackColor = hi; r.Invalidate(true);
         var start = DateTime.UtcNow;
         var t = new System.Windows.Forms.Timer { Interval = 30 };
         fades[r] = t;
@@ -503,7 +508,7 @@ class MainForm : Form {
             if (ms < 0) return;
             double k = Math.Min(1.0, ms / 650.0); k = 1 - (1 - k) * (1 - k);   // ease out
             var c = Color.FromArgb((int)(hi.R + (Th.Card.R - hi.R) * k), (int)(hi.G + (Th.Card.G - hi.G) * k), (int)(hi.B + (Th.Card.B - hi.B) * k));
-            r.BackColor = c; r.Box.BackColor = c;
+            r.BackColor = c; r.Invalidate(true);
             if (k >= 1) { t.Stop(); t.Dispose(); fades.Remove(r); }
         };
         t.Start();
