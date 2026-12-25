@@ -1,6 +1,6 @@
 # Maintainer: Dazfasta <369660968+Dazfasta@users.noreply.github.com>
 pkgname=hypermouse
-pkgver=1.2.7
+pkgver=1.2.8
 pkgrel=1
 pkgdesc="Custom mouse buttons per program: keys, macros, turbo, hypershift and scripts (GTK4, powered by xremap)"
 arch=('x86_64' 'aarch64')

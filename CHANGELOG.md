@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.8
 
 - Windows: a new look. Rounded cards, symbols before every button, and lists and switches in the Windows 11 style.
 - Windows: the window takes its colours from your wallpaper. It can be turned off under Settings.
