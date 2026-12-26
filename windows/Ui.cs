@@ -1151,7 +1151,8 @@ class BindDialog : Form {
         int h = Kind == "macro" ? 650 : Kind == "taphold" || Kind == "turbo" ? 380 : 300;
         ClientSize = new Size(ClientSize.Width, h);
     }
-    public void StartCapture(object what) { Cap = what; UpdateLabels(); }
+    List<string> modsDown = new List<string>();   // Shift, Ctrl … held down with no other key yet
+    public void StartCapture(object what) { Cap = what; modsDown.Clear(); UpdateLabels(); }
     void StopCapture() { Cap = null; UpdateLabels(); }
     void UpdateLabels() {
         if (tap == null || tog == null || hold == null || tkey == null) return;
@@ -1169,15 +1170,26 @@ class BindDialog : Form {
             string name = KeyCapture.Name(msg.LParam);
             var mods = KeyCapture.Mods();
             if (name == "KEY_ESC" && mods.Count == 0) { StopCapture(); return true; }
-            if (name == null || Keys2.Modifiers.Contains(name)) return true;
-            string combo = KeyCapture.Join(mods, name);
-            if (Cap is KeyPicker) { var kp = (KeyPicker)Cap; Cap = null; kp.Set(combo); UpdateLabels(); }
-            else if ((string)Cap == "key") { key = combo; StopCapture(); }
-            else if ((string)Cap == "macro") AddStep(combo);
+            if (name == null) return true;
+            if (Keys2.Modifiers.Contains(name)) { if (!modsDown.Contains(name)) modsDown.Add(name); return true; }
+            modsDown.Clear();
+            Captured(KeyCapture.Join(mods, name));
             return true;
         }
         if (Cap == null && keyData == Keys.Escape) { DialogResult = DialogResult.Cancel; return true; }
         return base.ProcessCmdKey(ref msg, keyData);
+    }
+    // Shift, Ctrl, Alt or Win let go without another key: that is the choice
+    protected override bool ProcessKeyPreview(ref Message m) {
+        if (Cap != null && modsDown.Count > 0 && (m.Msg == 0x101 || m.Msg == 0x105) && modsDown.Contains(KeyCapture.Name(m.LParam))) {
+            string combo = Keys2.JoinMods(modsDown); modsDown.Clear(); Captured(combo); return true;
+        }
+        return base.ProcessKeyPreview(ref m);
+    }
+    void Captured(string combo) {
+        if (Cap is KeyPicker) { var kp = (KeyPicker)Cap; Cap = null; kp.Set(combo); UpdateLabels(); }
+        else if ((string)Cap == "key") { key = combo; StopCapture(); }
+        else if ((string)Cap == "macro") AddStep(combo);
     }
     void AddStep(string combo) {
         if (steps.Count > 0) {

@@ -106,7 +106,7 @@ enum Keys {
 
 // ---------- model ----------
 enum Model {
-    static let version = "1.2.8"
+    static let version = "1.2.9"
     static let dir: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Hypermouse")
     static var store: URL { dir.appendingPathComponent("profiles.json") }
     static var backups: URL { dir.appendingPathComponent("backups") }

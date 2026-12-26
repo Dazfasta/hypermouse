@@ -3,7 +3,7 @@ import json, os, shutil, struct, subprocess, sys, threading, time
 from hm_i18n import _, set_language
 
 APP_ID = "io.github.dazfasta.Hypermouse"
-VERSION = "1.2.8"
+VERSION = "1.2.9"
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "hypermouse")
 RUN = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
@@ -173,6 +173,26 @@ def text_keys(text):
 MODKEY = {"C": "KEY_LEFTCTRL", "Shift": "KEY_LEFTSHIFT", "Alt": "KEY_LEFTALT", "Super": "KEY_LEFTMETA"}
 
 
+MODLABEL = {"LEFTCTRL": "Ctrl", "RIGHTCTRL": "Ctrl R", "LEFTSHIFT": "Shift", "RIGHTSHIFT": "Shift R",
+            "LEFTALT": "Alt", "RIGHTALT": "AltGr", "LEFTMETA": "Super", "RIGHTMETA": "Super R"}
+MODKEYS = {"KEY_" + x for x in MODLABEL}
+
+
+def mods_only(v):
+    """Is this Shift, Ctrl, Alt or Super with no other key? It is held down for as long as the button is."""
+    return isinstance(v, str) and v.split("-")[-1] in MODKEYS
+
+
+def join_mods(held):
+    """["KEY_LEFTCTRL", "KEY_LEFTSHIFT"] (in the order they were pressed) -> "C-KEY_LEFTSHIFT"."""
+    last, out = held[-1], []
+    for name, key in MODKEY.items():
+        side = key.removeprefix("KEY_LEFT")
+        if not last.endswith(side) and any(k.endswith(side) for k in held):
+            out.append(name)
+    return "-".join(out + [last])
+
+
 def combo_keys(v):
     """"C-KEY_A" -> ["KEY_LEFTCTRL", "KEY_A"] (for modmap outputs)."""
     parts = v.split("-")
@@ -208,6 +228,8 @@ def simple_label(v):
             return "+".join([names.get(x, x) for x in parts[:-1]] +
                             [_(next((c[1] for c in CLICKS if c[2] == [parts[-1]]), parts[-1]))])
         key = parts[-1].removeprefix("KEY_")
+        if key in MODLABEL:
+            return "+".join([names.get(x, x) for x in parts[:-1]] + [MODLABEL[key]])
         return "+".join([names.get(x, x) for x in parts[:-1]] + [key.capitalize() if len(key) > 3 and not key.startswith("F") else key])
     return _("Choose")
 
@@ -267,7 +289,10 @@ def build_remap(binds, i, layer, skip=()):
             continue
         v = binds.get(k)
         t = btype(v)
-        if t == "key":
+        if t == "key" and mods_only(v) and not k.startswith("X"):
+            keys = combo_keys(v)   # a keymap only taps the key, a modmap holds it
+            mremap[k] = keys if len(keys) > 1 else keys[0]
+        elif t == "key":
             remap[k] = v
         elif t == "action" and v.get("id") in ACTION:
             remap[k] = ACTION[v["id"]][2]
@@ -502,9 +527,11 @@ def save(profiles):
         backup(profiles)
     except OSError:
         pass
-    shift_maps, keymap, modmap = [], [], []
-    g_shift, g_keymap, g_modmap = [], [], []   # "everywhere" profiles go last (fallback)
+    shift_maps, keymap, modmap, shift_mods = [], [], [], []
+    g_shift, g_keymap, g_modmap, g_shift_mods = [], [], [], []   # "everywhere" profiles go last (fallback)
     ipc = hyper = False
+    everywhere = {k for i, p in enumerate(profiles) if p.get("everywhere") and not p.get("off")
+                  for k in build_remap(app_binds(p.get("binds")), i, "binds")[1]}
     for i, p in enumerate(profiles):
         every = bool(p.get("everywhere"))
         if p.get("off") or (not every and not p.get("apps")):
@@ -517,12 +544,19 @@ def save(profiles):
             hyper = ipc = True
             mode = f"hypershift{i}"
             mremap[hs] = {"skip_key_event": True, "press": {"set_mode": mode}, "release": {"set_mode": "default"}}
-            sremap, _unused = build_remap(app_binds(p.get("binds_shift")), i, "binds_shift", skip)
+            sremap, smods = build_remap(app_binds(p.get("binds_shift")), i, "binds_shift", skip)
+            # xremap looks in modmaps first: a button with a job of its own here must get past them
+            smods.update({k: k for k in sremap if k in mremap})
+            if smods:
+                (g_shift_mods if every else shift_mods).append({"name": p["name"] + " (hypershift buttons)", **app,
+                                                                "mode": mode, "remap": smods})
             (g_shift if every else shift_maps).append({"name": p["name"] + " (hypershift)", **app,
                                                        "mode": mode, "remap": sremap})
-        if any("launch" in (v.get("press") or {}) for v in mremap.values()) or \
+        if any(isinstance(v, dict) and "launch" in (v.get("press") or {}) for v in mremap.values()) or \
                 any(btype(x) == "toggle" or played(x) for x in list((p.get("binds") or {}).values()) + list((p.get("binds_shift") or {}).values())):
             ipc = True  # turbo/toggle/repeating macros send keys through xremap's control socket
+        if not every:   # the same for buttons that an "everywhere" profile holds down
+            mremap.update({k: k for k in remap if k in everywhere})
         if mremap:
             (g_modmap if every else modmap).append({"name": p["name"] + " (buttons)", **app, "remap": mremap})
         (g_keymap if every else keymap).append({"name": p["name"], **app, "remap": remap})
@@ -531,8 +565,8 @@ def save(profiles):
         cfg["ipc"] = {"socket": SOCKET, "inject": True}
     if hyper:
         cfg["default_mode"] = "default"
-    if modmap or g_modmap:
-        cfg["modmap"] = modmap + g_modmap
+    if shift_mods or g_shift_mods or modmap or g_modmap:
+        cfg["modmap"] = shift_mods + g_shift_mods + modmap + g_modmap
     # first match wins: hypershift layers first, then program profiles, then "everywhere"
     cfg["keymap"] = shift_maps + g_shift + keymap + g_keymap
     try:

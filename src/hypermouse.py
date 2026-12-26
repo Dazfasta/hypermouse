@@ -29,8 +29,6 @@ from gi.repository import Gtk, Adw, Gdk, GLib, Gio, Pango
 import evdev
 import evdev.ecodes as ec
 
-MODKEYS = {"KEY_LEFTCTRL", "KEY_RIGHTCTRL", "KEY_LEFTSHIFT", "KEY_RIGHTSHIFT",
-           "KEY_LEFTALT", "KEY_RIGHTALT", "KEY_LEFTMETA", "KEY_RIGHTMETA"}
 MODMASK = (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK
            | Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK)
 HIDE = {APP_ID, "com.rastersoft.ding", "gnome-shell", ""}   # never suggested as programs
@@ -211,13 +209,7 @@ def pretty(v):
             c = v.get("command", "")
             return _("Script: {}").format(c if len(c) <= 22 else c[:21] + "…")
         return _("Default")
-    parts = v.split("-")
-    names = {"C": "Ctrl", "Shift": "Shift", "Alt": "Alt", "Super": "Super"}
-    out = [names.get(p, p) for p in parts[:-1]]
-    if parts[-1].startswith("BTN_"):
-        return simple_label(v)
-    key = parts[-1].removeprefix("KEY_")
-    return "+".join(out + [key.capitalize() if len(key) > 3 and not key.startswith("F") else key])
+    return simple_label(v)
 
 
 CSS = b"""
@@ -753,6 +745,7 @@ class BindDialog(Adw.Dialog):
         kc = Gtk.EventControllerKey()
         kc.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
         kc.connect("key-pressed", self.on_key)
+        kc.connect("key-released", self.on_key_up)
         self.add_controller(kc)
         self.update_labels()
         self.show_kind()
@@ -792,6 +785,7 @@ class BindDialog(Adw.Dialog):
 
     def start_capture(self, what):
         self.capture = what
+        self.mods = []   # Shift, Ctrl … held down with no other key yet
         self.update_labels()
 
     def stop_capture(self):
@@ -813,7 +807,20 @@ class BindDialog(Adw.Dialog):
             self.stop_capture()
             return True
         if not combo:
+            if name in MODKEYS and name not in self.mods:
+                self.mods.append(name)
             return True
+        self.mods = []
+        self.captured(combo)
+        return True
+
+    def on_key_up(self, ctrl, keyval, keycode, state):
+        """Shift, Ctrl, Alt or Super let go without another key: that is the choice."""
+        if self.capture and self.mods and key_from_event(keycode, 0)[1] in self.mods:
+            combo, self.mods = join_mods(self.mods), []
+            self.captured(combo)
+
+    def captured(self, combo):
         if isinstance(self.capture, KeyPicker):
             kp = self.capture
             self.capture = None
@@ -824,7 +831,6 @@ class BindDialog(Adw.Dialog):
             self.stop_capture()
         elif self.capture == "macro":
             self.add_step(combo)
-        return True
 
     def add_step(self, combo):
         now, rec = time.monotonic(), self.capture == "macro"

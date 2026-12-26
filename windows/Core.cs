@@ -200,6 +200,19 @@ static class Keys2 {
         {"C", "KEY_LEFTCTRL"}, {"Shift", "KEY_LEFTSHIFT"}, {"Alt", "KEY_LEFTALT"}, {"Super", "KEY_LEFTMETA"} };
     public static readonly HashSet<string> Modifiers = new HashSet<string> {
         "KEY_LEFTCTRL", "KEY_RIGHTCTRL", "KEY_LEFTSHIFT", "KEY_RIGHTSHIFT", "KEY_LEFTALT", "KEY_RIGHTALT", "KEY_LEFTMETA", "KEY_RIGHTMETA" };
+    public static readonly Dictionary<string, string> ModLabel = new Dictionary<string, string> {
+        {"LEFTCTRL", "Ctrl"}, {"RIGHTCTRL", "Ctrl R"}, {"LEFTSHIFT", "Shift"}, {"RIGHTSHIFT", "Shift R"},
+        {"LEFTALT", "Alt"}, {"RIGHTALT", "AltGr"}, {"LEFTMETA", "Win"}, {"RIGHTMETA", "Win R"} };
+    // held modifiers in the order they were pressed: [LEFTCTRL, LEFTSHIFT] -> "C-KEY_LEFTSHIFT"
+    public static string JoinMods(List<string> held) {
+        string last = held[held.Count - 1]; var r = new List<string>();
+        if (last == "KEY_RIGHTALT") return last;   // Windows sends a Ctrl of its own together with AltGr
+        foreach (var m in ModKey) {
+            string side = m.Value.Substring(8);
+            if (!last.EndsWith(side) && held.Any(k => k.EndsWith(side))) r.Add(m.Key);
+        }
+        r.Add(last); return string.Join("-", r);
+    }
     // "C-Shift-KEY_A" -> ["KEY_LEFTCTRL", "KEY_LEFTSHIFT", "KEY_A"]
     public static List<string> ComboKeys(string v) {
         var parts = v.Split('-'); var r = new List<string>();
@@ -209,7 +222,7 @@ static class Keys2 {
 }
 
 static class Model {
-    public const string Version = "1.2.8";
+    public const string Version = "1.2.9";
     public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Hypermouse");
     public static readonly string Store = Path.Combine(Dir, "profiles.json");
     public static readonly string Backups = Path.Combine(Dir, "backups");
@@ -336,7 +349,8 @@ static class Model {
         string key = parts[parts.Length - 1];
         if (key.StartsWith("BTN_")) { var c = Clicks.FirstOrDefault(x => x[0] != "double" && x[2] == key); outp.Add(c != null ? Tr.T(c[1]) : key); return string.Join("+", outp); }
         if (key.StartsWith("KEY_")) key = key.Substring(4);
-        if (key == "LEFTMETA" || key == "RIGHTMETA") key = "Win";
+        string ml;
+        if (Keys2.ModLabel.TryGetValue(key, out ml)) key = ml;
         else if (key.Length >= 3 && !(key[0] == 'F' && char.IsDigit(key[1])) && !key.StartsWith("KP")) key = key.Substring(0, 1) + key.Substring(1).ToLowerInvariant();
         outp.Add(key);
         return string.Join("+", outp);

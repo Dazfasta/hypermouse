@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.9
+
+- **Shift, Ctrl, Alt or Super alone on a mouse button** (Linux, Windows): click the button next to Sends, press the key and let go.
+  It is held down for as long as you hold the mouse button, so Shift + click and Ctrl + click work too. Ctrl + Shift together also works.
+  macOS gets this in a later version
+- Linux: a button with one job in a program and another in the "everywhere" profile, or with Hypershift, always does the right one
+
 ## 1.2.8
 
 - Windows: a new look. Rounded cards, symbols before every button, and lists and switches in the Windows 11 style.
