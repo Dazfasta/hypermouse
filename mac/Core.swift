@@ -97,6 +97,15 @@ enum Keys {
     static let modKey = ["C": "KEY_LEFTCTRL", "Shift": "KEY_LEFTSHIFT", "Alt": "KEY_LEFTALT", "Super": "KEY_LEFTMETA"]
     static let modifiers: Set<String> = ["KEY_LEFTCTRL", "KEY_RIGHTCTRL", "KEY_LEFTSHIFT", "KEY_RIGHTSHIFT", "KEY_LEFTALT",
                                          "KEY_RIGHTALT", "KEY_LEFTMETA", "KEY_RIGHTMETA"]
+    /// Held modifiers in the order they were pressed: [LEFTCTRL, LEFTSHIFT] -> "C-KEY_LEFTSHIFT"
+    static func joinMods(_ held: [String]) -> String {
+        let last = held.last ?? ""
+        let others = ["C", "Shift", "Alt", "Super"].filter { m in
+            let side = String(modKey[m]!.dropFirst(8))          // KEY_LEFT|CTRL
+            return !last.hasSuffix(side) && held.contains { $0.hasSuffix(side) }
+        }
+        return (others + [last]).joined(separator: "-")
+    }
     /// "C-Shift-KEY_A" -> (modifier names, key)
     static func split(_ v: String) -> ([String], String) {
         let parts = v.components(separatedBy: "-")
@@ -106,7 +115,7 @@ enum Keys {
 
 // ---------- model ----------
 enum Model {
-    static let version = "1.2.9"
+    static let version = "1.2.10"
     static let dir: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Hypermouse")
     static var store: URL { dir.appendingPathComponent("profiles.json") }
     static var backups: URL { dir.appendingPathComponent("backups") }
@@ -220,7 +229,8 @@ enum Model {
         let names = ["C": "⌃", "Shift": "⇧", "Alt": "⌥", "Super": "⌘"]
         if key0.hasPrefix("BTN_") { return mods.map { names[$0] ?? $0 }.joined() + (clicks.first { $0.0 != "double" && $0.2 == key0 }.map { T($0.1) } ?? key0) }
         var key = key0.hasPrefix("KEY_") ? String(key0.dropFirst(4)) : key0
-        let special = ["LEFTMETA": "⌘", "RIGHTMETA": "⌘", "LEFTALT": "⌥", "LEFTCTRL": "⌃", "LEFTSHIFT": "⇧", "ENTER": "↩", "ESC": "Esc",
+        let special = ["LEFTMETA": "⌘", "RIGHTMETA": "⌘", "LEFTALT": "⌥", "LEFTCTRL": "⌃", "LEFTSHIFT": "⇧",
+                       "RIGHTALT": "⌥ R", "RIGHTCTRL": "⌃ R", "RIGHTSHIFT": "⇧ R", "ENTER": "↩", "ESC": "Esc",
                        "LEFT": "←", "RIGHT": "→", "UP": "↑", "DOWN": "↓", "TAB": "⇥", "SPACE": "Space", "BACKSPACE": "⌫", "DELETE": "⌦",
                        "LEFTBRACE": "[", "RIGHTBRACE": "]", "MINUS": "-", "EQUAL": "=", "COMMA": ",", "DOT": ".", "SLASH": "/",
                        "SEMICOLON": ";", "APOSTROPHE": "'", "GRAVE": "`", "BACKSLASH": "\\"]

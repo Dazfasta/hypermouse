@@ -155,16 +155,26 @@ static class Wallpaper {
     }
 }
 
+/// <summary>Sizes are written for a screen at 100 %. At 125, 150 or 200 % everything grows by the same amount.</summary>
+static class Px {
+    public static readonly float S = Scale();
+    static float Scale() { try { using (var g = Graphics.FromHwnd(IntPtr.Zero)) return Math.Max(1f, g.DpiX / 96f); } catch (Exception) { return 1f; } }
+    public static int P(double v) { return (int)Math.Round(v * S); }
+    public static float F(double v) { return (float)(v * S); }
+    /// <summary>A window size that never gets bigger than the screen.</summary>
+    public static Size Fit(int w, int h) { var a = Screen.PrimaryScreen.WorkingArea; return new Size(Math.Min(P(w), a.Width - 16), Math.Min(P(h), a.Height - 16)); }
+}
+
 /// <summary>Drawing in the Windows 11 way.</summary>
 static class Fl {
     static string icons;
     public static Font Icons(float size) { if (icons == null) { icons = "Segoe MDL2 Assets"; try { using (new FontFamily("Segoe Fluent Icons")) icons = "Segoe Fluent Icons"; } catch (Exception) { } } return new Font(icons, size); }
     public static GraphicsPath Round(RectangleF r, float rad) {
-        var p = new GraphicsPath(); float d = Math.Min(rad * 2, Math.Min(r.Width, r.Height)); if (d <= 0) { p.AddRectangle(r); return p; }
+        var p = new GraphicsPath(); float d = Math.Min(Px.F(rad) * 2, Math.Min(r.Width, r.Height)); if (d <= 0) { p.AddRectangle(r); return p; }
         p.AddArc(r.Left, r.Top, d, d, 180, 90); p.AddArc(r.Right - d, r.Top, d, d, 270, 90); p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); p.AddArc(r.Left, r.Bottom - d, d, d, 90, 90); p.CloseFigure(); return p;
     }
     public static void Fill(Graphics g, RectangleF r, float rad, Color fill, Color stroke) {
-        using (var p = Round(r, rad)) { if (fill.A > 0) using (var b = new SolidBrush(fill)) g.FillPath(b, p); if (stroke.A > 0) using (var pen = new Pen(stroke)) g.DrawPath(pen, p); }
+        using (var p = Round(r, rad)) { if (fill.A > 0) using (var b = new SolidBrush(fill)) g.FillPath(b, p); if (stroke.A > 0) using (var pen = new Pen(stroke, Px.F(1))) g.DrawPath(pen, p); }
     }
     public static Color Under(Control c) { var p = c.Parent; while (p != null && p.BackColor.A < 255) p = p.Parent; return p != null ? p.BackColor : Th.Bg; }
 }
@@ -180,32 +190,32 @@ class Btn : Button {
     protected override void OnPaint(PaintEventArgs e) {
         var g = e.Graphics; g.Clear(Fl.Under(this)); g.SmoothingMode = SmoothingMode.AntiAlias; var ink = Th.Dark ? Color.White : Color.Black;
         var fill = BackColor; if (!Enabled) fill = Look.Mix(fill, Fl.Under(this), 0.5); else if (Accent) fill = Look.Mix(fill, Fl.Under(this), down ? 0.2 : hover ? 0.1 : 0); else if (hover) fill = Look.Mix(fill, ink, down ? 0.02 : 0.07);
-        var r = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f); Fl.Fill(g, r, 4, fill, Accent ? Color.Empty : Th.Edge);
-        if (Focused && ShowFocusCues) using (var pen = new Pen(Th.Fg, 2)) using (var p = Fl.Round(new RectangleF(1, 1, Width - 3, Height - 3), 5)) g.DrawPath(pen, p);
+        var r = new RectangleF(Px.F(0.5), Px.F(0.5), Width - Px.F(1.5), Height - Px.F(1.5)); Fl.Fill(g, r, 4, fill, Accent ? Color.Empty : Th.Edge);
+        if (Focused && ShowFocusCues) using (var pen = new Pen(Th.Fg, Px.F(2))) using (var p = Fl.Round(new RectangleF(Px.F(1), Px.F(1), Width - Px.F(3), Height - Px.F(3)), 5)) g.DrawPath(pen, p);
         var fl = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis; var fg = Enabled ? (down && !Accent ? Look.Mix(ForeColor, fill, 0.3) : ForeColor) : Th.Dim;
-        if (Glyph != null) using (var f = Fl.Icons(11f)) TextRenderer.DrawText(g, Glyph, f, new Rectangle(0, 0, Width, Height), fg, fl); else TextRenderer.DrawText(g, Text, Font, new Rectangle(6, 0, Width - 12, Height), fg, fl);
+        if (Glyph != null) using (var f = Fl.Icons(11f)) TextRenderer.DrawText(g, Glyph, f, new Rectangle(0, 0, Width, Height), fg, fl); else TextRenderer.DrawText(g, Text, Font, new Rectangle(Px.P(6), 0, Width - Px.P(12), Height), fg, fl);
     }
 }
 
 /// <summary>A list to choose from, closed it looks like a button with an arrow.</summary>
 class Drop : ComboBox {
     bool hover;
-    public Drop() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); DropDownStyle = ComboBoxStyle.DropDownList; DrawMode = DrawMode.OwnerDrawFixed; FlatStyle = FlatStyle.Flat; Cursor = Cursors.Hand; ItemHeight = 26; }
+    public Drop() { SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true); DropDownStyle = ComboBoxStyle.DropDownList; DrawMode = DrawMode.OwnerDrawFixed; FlatStyle = FlatStyle.Flat; Cursor = Cursors.Hand; ItemHeight = Px.P(26); }
     protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
     protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
     protected override void OnSelectedIndexChanged(EventArgs e) { Invalidate(); base.OnSelectedIndexChanged(e); }
     protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
     protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
     protected override void OnPaint(PaintEventArgs e) {
-        var g = e.Graphics; g.Clear(Fl.Under(this)); g.SmoothingMode = SmoothingMode.AntiAlias; Fl.Fill(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 4, hover ? Look.Mix(Th.Btn, Th.Dark ? Color.White : Color.Black, 0.05) : Th.Btn, Th.Edge);
-        if (Focused && ShowFocusCues) using (var pen = new Pen(Th.Fg, 2)) using (var p = Fl.Round(new RectangleF(1, 1, Width - 3, Height - 3), 5)) g.DrawPath(pen, p);
+        var g = e.Graphics; g.Clear(Fl.Under(this)); g.SmoothingMode = SmoothingMode.AntiAlias; Fl.Fill(g, new RectangleF(Px.F(0.5), Px.F(0.5), Width - Px.F(1.5), Height - Px.F(1.5)), 4, hover ? Look.Mix(Th.Btn, Th.Dark ? Color.White : Color.Black, 0.05) : Th.Btn, Th.Edge);
+        if (Focused && ShowFocusCues) using (var pen = new Pen(Th.Fg, Px.F(2))) using (var p = Fl.Round(new RectangleF(Px.F(1), Px.F(1), Width - Px.F(3), Height - Px.F(3)), 5)) g.DrawPath(pen, p);
         var fl = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
-        if (SelectedIndex >= 0) TextRenderer.DrawText(g, GetItemText(Items[SelectedIndex]), Font, new Rectangle(11, 0, Width - 40, Height), Enabled ? Th.Fg : Th.Dim, fl); using (var f = Fl.Icons(8f)) TextRenderer.DrawText(g, "\uE70D", f, new Rectangle(Width - 28, 1, 18, Height), Th.Dim, fl | TextFormatFlags.HorizontalCenter);
+        if (SelectedIndex >= 0) TextRenderer.DrawText(g, GetItemText(Items[SelectedIndex]), Font, new Rectangle(Px.P(11), 0, Width - Px.P(40), Height), Enabled ? Th.Fg : Th.Dim, fl); using (var f = Fl.Icons(8f)) TextRenderer.DrawText(g, "\uE70D", f, new Rectangle(Width - Px.P(28), Px.P(1), Px.P(18), Height), Th.Dim, fl | TextFormatFlags.HorizontalCenter);
     }
     protected override void OnDrawItem(DrawItemEventArgs e) {
-        if (e.Index < 0) return; var g = e.Graphics; bool on = (e.State & DrawItemState.Selected) != 0; using (var b = new SolidBrush(Th.Menu)) g.FillRectangle(b, e.Bounds); g.SmoothingMode = SmoothingMode.AntiAlias; var r = new RectangleF(e.Bounds.X + 3, e.Bounds.Y + 1, e.Bounds.Width - 7, e.Bounds.Height - 3);
-        if (on) Fl.Fill(g, r, 4, Th.BtnHover, Color.Empty); if (e.Index == SelectedIndex) Fl.Fill(g, new RectangleF(r.X, r.Y + r.Height / 2 - 7, 3, 14), 1.5f, Th.Accent, Color.Empty);
-        TextRenderer.DrawText(g, GetItemText(Items[e.Index]), Font, new Rectangle(e.Bounds.X + 13, e.Bounds.Y, e.Bounds.Width - 18, e.Bounds.Height), Th.Fg, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+        if (e.Index < 0) return; var g = e.Graphics; bool on = (e.State & DrawItemState.Selected) != 0; using (var b = new SolidBrush(Th.Menu)) g.FillRectangle(b, e.Bounds); g.SmoothingMode = SmoothingMode.AntiAlias; var r = new RectangleF(e.Bounds.X + Px.F(3), e.Bounds.Y + Px.F(1), e.Bounds.Width - Px.F(7), e.Bounds.Height - Px.F(3));
+        if (on) Fl.Fill(g, r, 4, Th.BtnHover, Color.Empty); if (e.Index == SelectedIndex) Fl.Fill(g, new RectangleF(r.X, r.Y + r.Height / 2 - Px.F(7), Px.F(3), Px.F(14)), 1.5f, Th.Accent, Color.Empty);
+        TextRenderer.DrawText(g, GetItemText(Items[e.Index]), Font, new Rectangle(e.Bounds.X + Px.P(13), e.Bounds.Y, e.Bounds.Width - Px.P(18), e.Bounds.Height), Th.Fg, TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
     }
 }
 
@@ -213,7 +223,7 @@ class Drop : ComboBox {
 class NavItem : Control {
     bool on, hover, down; public string Glyph = ""; public Color Tint = Color.Empty;
     public bool On { get { return on; } set { on = value; Invalidate(); } }
-    public NavItem() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable | ControlStyles.StandardClick, true); Height = 38; Cursor = Cursors.Hand; }
+    public NavItem() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable | ControlStyles.StandardClick, true); Height = Px.P(38); Cursor = Cursors.Hand; }
     protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
     protected override void OnMouseLeave(EventArgs e) { hover = down = false; Invalidate(); base.OnMouseLeave(e); }
     protected override void OnMouseDown(MouseEventArgs e) { down = true; Invalidate(); base.OnMouseDown(e); }
@@ -223,10 +233,10 @@ class NavItem : Control {
     protected override void OnKeyUp(KeyEventArgs e) { if (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter) OnClick(EventArgs.Empty); base.OnKeyUp(e); }
     protected override void OnPaint(PaintEventArgs e) {
         var g = e.Graphics; Look.Behind(g, this, Th.Side, Th.Dark); g.SmoothingMode = SmoothingMode.AntiAlias; int a = (on ? 20 : 0) + (hover ? (down ? 8 : 14) : 0);
-        if (a > 0) Fl.Fill(g, new RectangleF(0, 0, Width - 1, Height - 1), 5, Color.FromArgb(a, Th.Dark ? Color.White : Color.Black), Color.Empty); if (on) Fl.Fill(g, new RectangleF(0, Height / 2f - 8.5f, 3, 16), 1.5f, Th.Accent, Color.Empty);
-        if (Focused && ShowFocusCues) using (var pen = new Pen(Th.Fg, 2)) using (var p = Fl.Round(new RectangleF(1, 1, Width - 3, Height - 3), 5)) g.DrawPath(pen, p);
+        if (a > 0) Fl.Fill(g, new RectangleF(0, 0, Width - Px.F(1), Height - Px.F(1)), 5, Color.FromArgb(a, Th.Dark ? Color.White : Color.Black), Color.Empty); if (on) Fl.Fill(g, new RectangleF(0, Height / 2f - Px.F(8.5), Px.F(3), Px.F(16)), 1.5f, Th.Accent, Color.Empty);
+        if (Focused && ShowFocusCues) using (var pen = new Pen(Th.Fg, Px.F(2))) using (var p = Fl.Round(new RectangleF(Px.F(1), Px.F(1), Width - Px.F(3), Height - Px.F(3)), 5)) g.DrawPath(pen, p);
         var fl = TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
-        using (var f = Fl.Icons(12f)) TextRenderer.DrawText(g, Glyph, f, new Rectangle(11, 0, 20, Height), Tint != Color.Empty ? Tint : Th.Fg, fl | TextFormatFlags.HorizontalCenter); TextRenderer.DrawText(g, Text, Font, new Rectangle(44, 0, Width - 50, Height), Th.Fg, fl);
+        using (var f = Fl.Icons(12f)) TextRenderer.DrawText(g, Glyph, f, new Rectangle(Px.P(11), 0, Px.P(20), Height), Tint != Color.Empty ? Tint : Th.Fg, fl | TextFormatFlags.HorizontalCenter); TextRenderer.DrawText(g, Text, Font, new Rectangle(Px.P(44), 0, Width - Px.P(50), Height), Th.Fg, fl);
     }
 }
 
@@ -235,10 +245,15 @@ class SidePanel : Panel {
     public SidePanel() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true); }
     protected override void OnPaintBackground(PaintEventArgs e) { Look.Behind(e.Graphics, this, Th.Side, Th.Dark); }
 }
+/// <summary>Stays where you scrolled to when you come back from another program; only the Tab key moves it to the next button.</summary>
+class Pages : Panel {
+    [DllImport("user32.dll")] static extern short GetKeyState(int key);
+    protected override Point ScrollToControl(Control c) { return GetKeyState(9) < 0 ? base.ScrollToControl(c) : DisplayRectangle.Location; }
+}
 /// <summary>What lies to the right of the menu: a sheet with a rounded corner.</summary>
 class Sheet : Panel {
     public Sheet() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true); }
     protected override void OnPaintBackground(PaintEventArgs e) {
-        var g = e.Graphics; Look.Behind(g, this, Th.Side, Th.Dark); g.SmoothingMode = SmoothingMode.AntiAlias; Fl.Fill(g, new RectangleF(0.5f, 0.5f, Width + 20, Height + 20), 9, Th.Bg, Th.Edge);
+        var g = e.Graphics; Look.Behind(g, this, Th.Side, Th.Dark); g.SmoothingMode = SmoothingMode.AntiAlias; Fl.Fill(g, new RectangleF(Px.F(0.5), Px.F(0.5), Width + Px.F(20), Height + Px.F(20)), 9, Th.Bg, Th.Edge);
     }
 }

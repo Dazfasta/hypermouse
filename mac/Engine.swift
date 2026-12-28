@@ -59,7 +59,24 @@ enum Out {
         e?.setIntegerValueField(.mouseEventClickState, value: clicks)
         post(e)
     }
-    static var held = [String: Int]()   // modifiers held by us (so combos combine correctly)
+    // Shift, Ctrl, Alt or Cmd held down by a mouse button: everything you click and type meanwhile gets it too
+    private static var held = [String: Int](), heldNow: UInt64 = 0
+    private static let heldLock = NSLock()
+    static var onHeld: ((Bool) -> Void)?
+    static var heldFlags: UInt64 { heldLock.lock(); defer { heldLock.unlock() }; return heldNow }
+    // which modifier it is, and which side of the keyboard
+    static let own: [String: UInt64] = ["KEY_LEFTCTRL": 0x40001, "KEY_RIGHTCTRL": 0x42000, "KEY_LEFTSHIFT": 0x20002, "KEY_RIGHTSHIFT": 0x20004,
+        "KEY_LEFTALT": 0x80020, "KEY_RIGHTALT": 0x80040, "KEY_LEFTMETA": 0x100008, "KEY_RIGHTMETA": 0x100010]
+    private static func hold(_ keys: [String], _ down: Bool) {
+        heldLock.lock()
+        for k in keys { held[k] = max(0, (held[k] ?? 0) + (down ? 1 : -1)) }
+        heldNow = held.reduce(0) { $1.value > 0 ? $0 | (own[$1.key] ?? 0) : $0 }
+        let any = heldNow != 0
+        heldLock.unlock()
+        onHeld?(any)
+    }
+    /// The combo is only modifiers ("KEY_LEFTSHIFT", "C-KEY_LEFTSHIFT")
+    private static func onlyMods(_ mods: [String], _ k: String) -> [String]? { Keys.modifiers.contains(k) ? mods.compactMap { Keys.modKey[$0] } + [k] : nil }
     static func key(_ name: String, _ down: Bool, _ mods: [String]) {
         if name.hasPrefix("BTN_") { mouse(name, down); return }
         if let m = Keys.media[name] { media(m, down); return }
@@ -68,14 +85,21 @@ enum Out {
         e?.flags = flags(mods)
         post(e)
     }
+    private static func modifier(_ name: String, _ down: Bool) {
+        guard let code = Keys.codes[name], let e = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: down) else { return }
+        e.type = .flagsChanged; e.flags = CGEventFlags(rawValue: heldFlags)
+        post(e)
+    }
     static func comboDown(_ combo: String) {
         let (mods, k) = Keys.split(combo)
+        if let ks = onlyMods(mods, k) { for m in ks { hold([m], true); modifier(m, true) }; return }
         var cur = [String]()
         for m in mods { cur.append(m); key(Keys.modKey[m] ?? "", true, cur) }
         key(k, true, mods)
     }
     static func comboUp(_ combo: String) {
         let (mods, k) = Keys.split(combo)
+        if let ks = onlyMods(mods, k) { for m in ks.reversed() { hold([m], false); modifier(m, false) }; return }
         key(k, false, mods)
         var cur = mods
         for m in mods.reversed() { cur.removeLast(); key(Keys.modKey[m] ?? "", false, cur) }
@@ -228,7 +252,7 @@ enum Engine {
     private static var loops = [String: Running]()       // macros that repeat until the next press
     private static let gate = NSLock()
     private static let work = DispatchQueue(label: "hypermouse.actions")
-    private static var tap: CFMachPort?
+    private static var tap: CFMachPort?, modTap: CFMachPort?      // modTap: only on while a mouse button holds down Shift, Ctrl …
 
     static func buttonNumber(_ btn: String) -> Int? {
         switch btn { case "BTN_MIDDLE": return 2; case "BTN_SIDE": return 3; case "BTN_EXTRA": return 4
@@ -253,9 +277,20 @@ enum Engine {
             Dbg.w("tapCreate failed (no Accessibility permission)"); return false
         }
         tap = t
+        var clicks: CGEventMask = 0
+        for x in [CGEventType.leftMouseDown, .leftMouseUp, .leftMouseDragged, .rightMouseDown, .rightMouseUp, .rightMouseDragged, .otherMouseDown, .otherMouseUp,
+                  .otherMouseDragged, .scrollWheel, .keyDown, .keyUp, .flagsChanged] { clicks |= 1 << x.rawValue }
+        modTap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap, eventsOfInterest: clicks, callback: { _, type, ev, _ in
+            if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput { if Out.heldFlags != 0 { Engine.modifiers(true) } }
+            else if ev.getIntegerValueField(.eventSourceUserData) != kMarker { ev.flags = CGEventFlags(rawValue: ev.flags.rawValue | Out.heldFlags) }
+            return Unmanaged.passUnretained(ev)
+        }, userInfo: nil)
+        if let m = modTap { CGEvent.tapEnable(tap: m, enable: false) }
+        Out.onHeld = { modifiers($0) }
         let th = Thread {
             let rl = CFRunLoopGetCurrent()
             CFRunLoopAddSource(rl, CFMachPortCreateRunLoopSource(kCFAllocatorDefault, t, 0), .commonModes)
+            if let m = modTap { CFRunLoopAddSource(rl, CFMachPortCreateRunLoopSource(kCFAllocatorDefault, m, 0), .commonModes); CGEvent.tapEnable(tap: m, enable: Out.heldFlags != 0) }
             CGEvent.tapEnable(tap: t, enable: true)
             CFRunLoopRun()
         }
@@ -268,6 +303,7 @@ enum Engine {
         return true
     }
     static var running: Bool { tap != nil }
+    static func modifiers(_ on: Bool) { if let m = modTap { CGEvent.tapEnable(tap: m, enable: on) } }
 
     static func frontChanged(_ app: NSRunningApplication) {
         let id = AppId(name: app.localizedName, bundle: app.bundleIdentifier, exe: app.executableURL?.lastPathComponent)

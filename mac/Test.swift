@@ -65,9 +65,14 @@ enum TestMode {
             "XUpScroll": ["type": "text", "text": "Hej då!"],
             "BTN_FORWARD": ["type": "macro", "steps": ["KEY_R"], "hold": 142, "repeat": true, "gap": 100],
             "XDownScroll": ["type": "disable"],
+            "BTN_TASK": "KEY_LEFTSHIFT", "BTN_10": "C-KEY_LEFTSHIFT", "BTN_11": ["type": "toggle", "key": "KEY_LEFTMETA"],
             "BTN_9": "Super-KEY_C"]]]
         Model.settings["backups"] = false
         Engine.selfTestProfile = 0
+        NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown]) { e in
+            let f = e.modifierFlags
+            got.append("click" + (f.contains(.command) ? "+cmd" : "") + (f.contains(.control) ? "+ctrl" : "") + (f.contains(.shift) ? "+shift" : "")); return nil
+        }
         NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { e in
             let mods = e.modifierFlags.intersection([.shift, .command, .control, .option])
             got.append((mods.contains(.command) ? "cmd+" : "") + (mods.contains(.shift) ? "shift+" : "") + (e.charactersIgnoringModifiers ?? "?") + "|" + (e.characters ?? ""))
@@ -75,7 +80,23 @@ enum TestMode {
         }
         let win = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 400, height: 200), styleMask: [.titled], backing: .buffered, defer: false)
         win.title = "Hypermouse selftest"; win.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
+        // choosing Shift, Ctrl … alone, or together with a key: needs no permission
+        func key(_ t: NSEvent.EventType, _ code: UInt16, _ f: NSEvent.ModifierFlags) {
+            if let e = NSEvent.keyEvent(with: t, location: .zero, modifierFlags: f, timestamp: 0, windowNumber: win.windowNumber, context: nil, characters: t == .keyDown ? "b" : "",
+                                        charactersIgnoringModifiers: t == .keyDown ? "b" : "", isARepeat: false, keyCode: code) { NSApp.sendEvent(e) }
+        }
+        var picked = [String]()
+        KeyCapture.start { picked.append($0 ?? "nil") }
+        key(.flagsChanged, 56, [.shift]); key(.flagsChanged, 56, [])
+        key(.flagsChanged, 59, [.control]); key(.flagsChanged, 56, [.control, .shift]); key(.flagsChanged, 56, [.control]); key(.flagsChanged, 59, [])
+        key(.flagsChanged, 56, [.shift]); key(.keyDown, 11, [.shift]); key(.flagsChanged, 56, [])
+        KeyCapture.stop()
+        w("\(picked == ["KEY_LEFTSHIFT", "C-KEY_LEFTSHIFT", "Shift-KEY_B"] ? "PASS" : "FAIL") choosing: \(picked)")
         w("accessibility: \(Engine.accessibilityOK(prompt: false)) tap: \(Engine.running)")
+        let at = CGPoint(x: win.frame.midX, y: (NSScreen.screens.first?.frame.height ?? 0) - win.frame.midY)
+        // as if from a real mouse and a real keyboard: they know nothing of the modifier
+        let click = { for t in [CGEventType.leftMouseDown, .leftMouseUp] { let e = CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: at, mouseButton: .left); e?.flags = []; e?.post(tap: .cghidEventTap); usleep(30000) } }
+        let typeX = { for d in [true, false] { let e = CGEvent(keyboardEventSource: nil, virtualKey: 7, keyDown: d); e?.flags = []; e?.post(tap: .cghidEventTap); usleep(20000) } }
         let steps: [(String, () -> Void, Double, (([String]) -> Bool))] = [
             ("back -> Shift+B", { post(.otherMouseDown, 3); usleep(80000); post(.otherMouseUp, 3) }, 0.6, { $0.map { $0.lowercased() } == ["shift+b|b"] }),
             ("forward -> macro A B C", { post(.otherMouseDown, 4); post(.otherMouseUp, 4) }, 0.8, { $0.map { String($0.prefix(1)) } == ["a", "b", "c"] }),
@@ -87,6 +108,11 @@ enum TestMode {
                 { (4...6).contains($0.count) && $0.allSatisfy { $0.hasPrefix("r") } }),
             ("stopped", {}, 0.6, { $0.isEmpty }),
             ("unbound button 7 -> passes", { post(.otherMouseDown, 6); post(.otherMouseUp, 6) }, 0.5, { $0.isEmpty }),
+            ("button 8 held = Shift: click and X", { post(.otherMouseDown, 7); usleep(80000); click(); typeX(); post(.otherMouseUp, 7) }, 0.9, { $0.first == "click+shift" && $0.last?.hasPrefix("shift+") == true && $0.count == 2 }),
+            ("let go: ordinary click and X", { click(); typeX() }, 0.8, { $0 == ["click", "x|x"] }),
+            ("button 10 held = Ctrl+Shift: click", { post(.otherMouseDown, 9); usleep(80000); click(); post(.otherMouseUp, 9) }, 0.8, { $0 == ["click+ctrl+shift"] }),
+            ("button 11 = Cmd until pressed again", { post(.otherMouseDown, 10); post(.otherMouseUp, 10); usleep(80000); click(); post(.otherMouseDown, 10); post(.otherMouseUp, 10); usleep(80000); click() }, 1.0,
+                { $0 == ["click+cmd", "click"] }),
         ]
         var k = 0, pass = 0
         func next() {

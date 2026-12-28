@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.10
+
+- macOS: **Shift, Ctrl, Option or Cmd alone on a mouse button**, as on Linux and Windows. It is held down for as long as you hold the mouse button,
+  so Shift + click and Cmd + click work too
+- Windows: **right size on screens set to 125, 150 or 200 %.** Headings, symbols and buttons were cut off, because only the text grew. Now everything grows together, and the window never gets bigger than the screen
+- Windows: the empty space at the bottom of Settings is gone
+- Windows: the page stays where you scrolled to when you come back from another program
+
 ## 1.2.9
 
 - **Shift, Ctrl, Alt or Super alone on a mouse button** (Linux, Windows): click the button next to Sends, press the key and let go.

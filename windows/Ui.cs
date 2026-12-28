@@ -49,8 +49,8 @@ static class Th {
     }
     public static Btn Button(string text, bool accent) {
         var b = new Btn { Accent = accent, Text = text, FlatStyle = FlatStyle.Flat, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Font = Bold, BackColor = accent ? Accent : Btn, ForeColor = accent ? AccentFg : Fg, Padding = new Padding(10, 3, 10, 3),
-            Cursor = Cursors.Hand, UseVisualStyleBackColor = false, Margin = new Padding(3) };
+            Font = Bold, BackColor = accent ? Accent : Btn, ForeColor = accent ? AccentFg : Fg, Padding = new Padding(Px.P(10), Px.P(3), Px.P(10), Px.P(3)),
+            Cursor = Cursors.Hand, UseVisualStyleBackColor = false, Margin = new Padding(Px.P(3)) };
         b.FlatAppearance.BorderSize = 0;
         return b;
     }
@@ -60,7 +60,7 @@ static class Th {
     /// <summary>Windows only draws these two arrows light.</summary>
     static void Arrows(Control u, Graphics g) {
         g.Clear(Btn); g.SmoothingMode = SmoothingMode.AntiAlias; float x = u.Width / 2f, h = u.Height;
-        using (var p = new Pen(Dim, 1.4f)) { g.DrawLines(p, new[] { new PointF(x - 3.5f, h * .25f + 2), new PointF(x, h * .25f - 1.5f), new PointF(x + 3.5f, h * .25f + 2) }); g.DrawLines(p, new[] { new PointF(x - 3.5f, h * .75f - 2), new PointF(x, h * .75f + 1.5f), new PointF(x + 3.5f, h * .75f - 2) }); }
+        using (var p = new Pen(Dim, Px.F(1.4))) { g.DrawLines(p, new[] { new PointF(x - Px.F(3.5), h * .25f + Px.F(2)), new PointF(x, h * .25f - Px.F(1.5)), new PointF(x + Px.F(3.5), h * .25f + Px.F(2)) }); g.DrawLines(p, new[] { new PointF(x - Px.F(3.5), h * .75f - Px.F(2)), new PointF(x, h * .75f + Px.F(1.5)), new PointF(x + Px.F(3.5), h * .75f - Px.F(2)) }); }
     }
     public static void Style(Control c) {
         if (c is ComboBox) { var cb = (ComboBox)c; cb.BackColor = Menu; cb.ForeColor = Fg; cb.Font = Base; }
@@ -74,15 +74,15 @@ static class Th {
 class Toggle : Control {
     bool on;
     public event EventHandler Changed;
-    public Toggle() { Size = new Size(44, 24); Cursor = Cursors.Hand; DoubleBuffered = true;
+    public Toggle() { Size = new Size(Px.P(44), Px.P(24)); Cursor = Cursors.Hand; DoubleBuffered = true;
         SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint, true); }
     public bool On { get { return on; } set { if (on != value) { on = value; Invalidate(); } } }
     protected override void OnClick(EventArgs e) { on = !on; Invalidate(); if (Changed != null) Changed(this, e); base.OnClick(e); }
     protected override void OnPaint(PaintEventArgs e) {
         var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
         g.Clear(Fl.Under(this));
-        var r = new RectangleF(1, 1, Width - 3, Height - 3); Fl.Fill(g, r, r.Height / 2, on ? Th.Accent : Color.Empty, on ? Color.Empty : Th.Dim);
-        float d = Height - (on ? 11 : 13), x = on ? Width - d - 6.5f : 6;
+        var r = new RectangleF(Px.F(1), Px.F(1), Width - Px.F(3), Height - Px.F(3)); Fl.Fill(g, r, r.Height / 2, on ? Th.Accent : Color.Empty, on ? Color.Empty : Th.Dim);
+        float d = Height - Px.F(on ? 11 : 13), x = on ? Width - d - Px.F(6.5) : Px.F(6);
         using (var b = new SolidBrush(on ? Th.AccentFg : Th.Dim)) g.FillEllipse(b, x, (Height - 1 - d) / 2f, d, d);
     }
     public static GraphicsPath Round(Rectangle r, int rad) {
@@ -94,23 +94,23 @@ class Toggle : Control {
 
 // A card row: title (+ subtitle) on the left, controls on the right.
 class Row : Panel {
-    public Label TitleL, SubL; public FlowLayoutPanel Box; string sign; int left = 16;
+    public Label TitleL, SubL; public FlowLayoutPanel Box; string sign; int left = Px.P(16);
     /// <summary>A symbol (or a number) before the words.</summary>
-    public Row Sign(string s) { sign = s; left = 50; TitleL.Left = left; if (SubL != null) SubL.Left = left; Layout2(); return this; }
+    public Row Sign(string s) { sign = s; left = Px.P(50); TitleL.Left = left; if (SubL != null) SubL.Left = left; Layout2(); return this; }
     protected override void OnPaintBackground(PaintEventArgs e) {
-        var g = e.Graphics; g.Clear(Fl.Under(this)); g.SmoothingMode = SmoothingMode.AntiAlias; Fl.Fill(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 6, BackColor, BackColor == Th.Card ? Th.Line : Look.Mix(BackColor, Th.Accent, 0.5));
-        if (sign == null) return; bool nr = sign[0] < 128; using (var f = nr ? new Font("Segoe UI Semibold", 9.5f) : Fl.Icons(11f)) TextRenderer.DrawText(g, sign, f, new Rectangle(10, 0, 32, Height), Th.Dim, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+        var g = e.Graphics; g.Clear(Fl.Under(this)); g.SmoothingMode = SmoothingMode.AntiAlias; Fl.Fill(g, new RectangleF(Px.F(0.5), Px.F(0.5), Width - Px.F(1.5), Height - Px.F(1.5)), 6, BackColor, BackColor == Th.Card ? Th.Line : Look.Mix(BackColor, Th.Accent, 0.5));
+        if (sign == null) return; bool nr = sign[0] < 128; using (var f = nr ? new Font("Segoe UI Semibold", 9.5f) : Fl.Icons(11f)) TextRenderer.DrawText(g, sign, f, new Rectangle(Px.P(10), 0, Px.P(32), Height), Th.Dim, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
     }
     public Row(string title, string sub) {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-        Height = string.IsNullOrEmpty(sub) ? 54 : 62; BackColor = Th.Card; Margin = new Padding(0, 0, 0, 4); Padding = new Padding(8, 3, 6, 3);
+        Height = Px.P(string.IsNullOrEmpty(sub) ? 54 : 62); BackColor = Th.Card; Margin = new Padding(0, 0, 0, Px.P(4)); Padding = new Padding(Px.P(8), Px.P(3), Px.P(6), Px.P(3));
         Box = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            WrapContents = false, BackColor = Color.Transparent, Padding = new Padding(0, 0, 8, 0) };
-        TitleL = new Label { Text = title, UseMnemonic = false, AutoSize = false, Font = Th.Base, ForeColor = Th.Fg, Location = new Point(16, string.IsNullOrEmpty(sub) ? 16 : 10),
-            Height = 22, AutoEllipsis = true, BackColor = Color.Transparent };
+            WrapContents = false, BackColor = Color.Transparent, Padding = new Padding(0, 0, Px.P(8), 0) };
+        TitleL = new Label { Text = title, UseMnemonic = false, AutoSize = false, Font = Th.Base, ForeColor = Th.Fg, Location = new Point(Px.P(16), Px.P(string.IsNullOrEmpty(sub) ? 16 : 10)),
+            Height = Px.P(22), AutoEllipsis = true, BackColor = Color.Transparent };
         Controls.Add(Box); Controls.Add(TitleL);
         if (!string.IsNullOrEmpty(sub)) {
-            SubL = new Label { Text = sub, UseMnemonic = false, AutoSize = false, Font = Th.Small, ForeColor = Th.Dim, Location = new Point(16, 32), Height = 20,
+            SubL = new Label { Text = sub, UseMnemonic = false, AutoSize = false, Font = Th.Small, ForeColor = Th.Dim, Location = new Point(Px.P(16), Px.P(32)), Height = Px.P(20),
                 AutoEllipsis = true, BackColor = Color.Transparent };
             Controls.Add(SubL);
         }
@@ -118,18 +118,18 @@ class Row : Panel {
         Box.SizeChanged += (s, e) => Layout2();
     }
     void Layout2() {
-        int w = Math.Max(60, Width - Box.Width - left - 12);
+        int w = Math.Max(Px.P(60), Width - Box.Width - left - Px.P(12));
         TitleL.Width = w;
-        TitleL.Height = Math.Max(22, TextRenderer.MeasureText(TitleL.Text, TitleL.Font, new Size(w, 0), TextFormatFlags.WordBreak).Height + 2);
-        int height = Math.Max(54, TitleL.Bottom + 10);
+        TitleL.Height = Math.Max(Px.P(22), TextRenderer.MeasureText(TitleL.Text, TitleL.Font, new Size(w, 0), TextFormatFlags.WordBreak).Height + 2);
+        int height = Math.Max(Px.P(54), TitleL.Bottom + Px.P(10));
         if (SubL != null) {
             SubL.Top = TitleL.Bottom;
             SubL.Width = w;
-            SubL.Height = Math.Max(20, TextRenderer.MeasureText(SubL.Text, SubL.Font, new Size(w, 0), TextFormatFlags.WordBreak).Height + 2);
-            height = Math.Max(62, SubL.Bottom + 10);
+            SubL.Height = Math.Max(Px.P(20), TextRenderer.MeasureText(SubL.Text, SubL.Font, new Size(w, 0), TextFormatFlags.WordBreak).Height + 2);
+            height = Math.Max(Px.P(62), SubL.Bottom + Px.P(10));
         }
         if (Height != height) Height = height;
-        foreach (Control c in Box.Controls) c.Margin = new Padding(3, Math.Max(0, (Height - 6 - c.Height) / 2), 3, 0);
+        foreach (Control c in Box.Controls) c.Margin = new Padding(Px.P(3), Math.Max(0, (Height - Px.P(6) - c.Height) / 2), Px.P(3), 0);
     }
     public Row Add(Control c) { Box.Controls.Add(c); Layout2(); return this; }
 }
@@ -153,8 +153,8 @@ class MainForm : Form {
 
     public MainForm() {
         Text = "Hypermouse"; Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        StartPosition = FormStartPosition.CenterScreen; MinimumSize = new Size(760, 560);
-        AutoScaleMode = AutoScaleMode.Dpi; Size = new Size(1080, 800); DoubleBuffered = true;
+        StartPosition = FormStartPosition.CenterScreen;
+        AutoScaleMode = AutoScaleMode.None; MinimumSize = Px.Fit(760, 560); Size = Px.Fit(1080, 800); DoubleBuffered = true;
         foreach (var o in J.L(Model.Setting("seen_keypads")) ?? new List<object>()) if (J.S(o) != null) seenKeypads.Add(J.S(o));
         BuildTray();
         BuildUi();
@@ -277,26 +277,26 @@ class MainForm : Form {
     void BuildUi() {
         SuspendLayout();
         var gone = Controls.Cast<Control>().ToList(); Controls.Clear(); rows.Clear(); foreach (var c in gone) c.Dispose();
-        BackColor = Th.Side; ForeColor = Th.Fg; Font = Th.Base; Padding = new Padding(0, 6, 0, 0);
-        sidebar = new SidePanel { Dock = DockStyle.Left, Width = 232, BackColor = Th.Side }; int ny = 2;
+        BackColor = Th.Side; ForeColor = Th.Fg; Font = Th.Base; Padding = new Padding(0, Px.P(6), 0, 0);
+        sidebar = new SidePanel { Dock = DockStyle.Left, Width = Px.P(232), BackColor = Th.Side }; int ny = Px.P(2);
         foreach (var t in new[] { new[] { "buttons", Tr.T("Buttons"), "\uE962" }, new[] { "programs", Tr.T("Programs"), "\uE71D" }, new[] { "settings", Tr.T("Settings"), "\uE713" } }) {
             string id = t[0];
-            var b = new NavItem { Text = t[1], Glyph = t[2], On = tab == id, Font = Th.Base, Bounds = new Rectangle(8, ny, 216, 38) }; ny += 42;
+            var b = new NavItem { Text = t[1], Glyph = t[2], On = tab == id, Font = Th.Base, Bounds = new Rectangle(Px.P(8), ny, Px.P(216), Px.P(38)) }; ny += Px.P(42);
             b.Click += (s, e) => { if (tab == id) return; tab = id; Rebuild(true); };
             sidebar.Controls.Add(b);
         }
-        var gift = new NavItem { Text = Tr.T("Donate"), Glyph = "\uEB52", Tint = Color.FromArgb(240, 92, 132), Font = Th.Base, Bounds = new Rectangle(8, ny, 216, 38) };     // right under the tabs, seen on every page
+        var gift = new NavItem { Text = Tr.T("Donate"), Glyph = "\uEB52", Tint = Color.FromArgb(240, 92, 132), Font = Th.Base, Bounds = new Rectangle(Px.P(8), ny, Px.P(216), Px.P(38)) };     // right under the tabs, seen on every page
         tip.SetToolTip(gift, Tr.T("Hypermouse is free – a small gift keeps it going"));
         gift.Click += (s, e) => { try { Process.Start("https://ko-fi.com/dazfasta"); } catch { } };
         sidebar.Controls.Add(gift);
-        var ver = new Label { Text = "v" + Model.Version, Dock = DockStyle.Bottom, Height = 34, ForeColor = Th.Dim, Font = Th.Small, BackColor = Color.Transparent, Padding = new Padding(18, 0, 0, 0) };
+        var ver = new Label { Text = "v" + Model.Version, Dock = DockStyle.Bottom, Height = Px.P(34), ForeColor = Th.Dim, Font = Th.Small, BackColor = Color.Transparent, Padding = new Padding(Px.P(18), 0, 0, 0) };
         sidebar.Controls.Add(ver);
 
-        sheet = new Sheet { Dock = DockStyle.Fill, BackColor = Th.Bg, Padding = new Padding(1, 10, 0, 0) };
-        topbar = new Panel { Dock = DockStyle.Top, Height = 62, BackColor = Th.Bg, Padding = new Padding(22, 8, 22, 14) };
+        sheet = new Sheet { Dock = DockStyle.Fill, BackColor = Th.Bg, Padding = new Padding(Px.P(1), Px.P(10), 0, 0) };
+        topbar = new Panel { Dock = DockStyle.Top, Height = Px.P(62), BackColor = Th.Bg, Padding = new Padding(Px.P(22), Px.P(8), Px.P(22), Px.P(14)) };
         var tf = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, BackColor = Th.Bg };
-        tf.Controls.Add(new Label { Text = Tr.T("Profile"), AutoSize = true, ForeColor = Th.Dim, Margin = new Padding(0, 9, 8, 0) });
-        profCombo = new Drop { Width = 360 }; Th.Style(profCombo);
+        tf.Controls.Add(new Label { Text = Tr.T("Profile"), AutoSize = true, ForeColor = Th.Dim, Margin = new Padding(0, Px.P(9), Px.P(8), 0) });
+        profCombo = new Drop { Width = Px.P(360) }; Th.Style(profCombo);
         FillProfiles();
         profCombo.SelectedIndexChanged += (s, e) => { if (profCombo.SelectedIndex >= 0 && profCombo.SelectedIndex != profIndex) { profIndex = profCombo.SelectedIndex; shiftLayer = false; Rebuild(); } };
         tf.Controls.Add(profCombo);
@@ -312,17 +312,17 @@ class MainForm : Form {
         menuB.Click += (s, e) => menu.Show(menuB, new Point(0, menuB.Height));
         tf.Controls.Add(menuB);
         topbar.Controls.Add(tf); tf.BringToFront();
-        Action fit = () => { int rest = 0; foreach (Control c in tf.Controls) if (c != profCombo) rest += c.Width + c.Margin.Horizontal; profCombo.Width = Math.Max(140, Math.Min(360, tf.Width - rest - profCombo.Margin.Horizontal - 14)); };
+        Action fit = () => { int rest = 0; foreach (Control c in tf.Controls) if (c != profCombo) rest += c.Width + c.Margin.Horizontal; profCombo.Width = Math.Max(Px.P(140), Math.Min(Px.P(360), tf.Width - rest - profCombo.Margin.Horizontal - Px.P(14))); };
         tf.Resize += (s, e) => fit(); fit();
 
-        content = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Th.Bg };
+        content = new Pages { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Th.Bg };
         page = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = Th.Bg, Location = new Point(0, 0), Padding = new Padding(0, 8, 0, 30) };
+            AutoSizeMode = AutoSizeMode.GrowAndShrink, BackColor = Th.Bg, Location = new Point(0, 0), Padding = new Padding(0, Px.P(8), 0, Px.P(30)) };
         content.AutoScroll = false; content.HorizontalScroll.Maximum = 0; content.HorizontalScroll.Visible = false; content.AutoScroll = true;      // only up and down
         content.Controls.Add(page);
         content.Resize += (s, e) => Center(); Th.Bars(content);
         toast = new Label { AutoSize = true, Visible = false, BackColor = Th.Accent, ForeColor = Th.AccentFg,
-            Padding = new Padding(16, 9, 16, 9), Font = Th.Base };
+            Padding = new Padding(Px.P(16), Px.P(9), Px.P(16), Px.P(9)), Font = Th.Base };
         Controls.Add(toast);
         sheet.Controls.Add(content); sheet.Controls.Add(topbar); Controls.Add(sheet); Controls.Add(sidebar);
         toast.BringToFront();
@@ -330,7 +330,7 @@ class MainForm : Form {
         FillPage();
     }
     Button TopBtn(string txt, string tip, Action fn) {
-        var b = Th.Button(txt, false); b.AutoSize = false; b.Size = new Size(36, 32); b.Padding = Padding.Empty; b.Font = Th.Base; string g; if (Glyphs.TryGetValue(txt, out g)) b.Glyph = g;
+        var b = Th.Button(txt, false); b.AutoSize = false; b.Size = new Size(Px.P(36), Px.P(32)); b.Padding = Padding.Empty; b.Font = Th.Base; string g; if (Glyphs.TryGetValue(txt, out g)) b.Glyph = g;
         new ToolTip().SetToolTip(b, tip);
         if (fn != null) b.Click += (s, e) => fn();
         return b;
@@ -342,7 +342,7 @@ class MainForm : Form {
         int i = Array.IndexOf(Model.Sources, src); return i >= 0 ? (i + 1).ToString() : "\uE765";
     }
     Control ResetButton() {
-        var p = Prof; string layer = shiftLayer ? "binds_shift" : "binds"; var reset = Th.Button(Tr.T("Reset all"), false); reset.ForeColor = Th.Danger; reset.AutoSize = false; reset.Size = new Size(TextRenderer.MeasureText(reset.Text, reset.Font).Width + 30, 32); var box = new Panel { Dock = DockStyle.Right, Width = reset.Width, BackColor = Th.Bg }; reset.Location = new Point(0, 3); box.Controls.Add(reset);
+        var p = Prof; string layer = shiftLayer ? "binds_shift" : "binds"; var reset = Th.Button(Tr.T("Reset all"), false); reset.ForeColor = Th.Danger; reset.AutoSize = false; reset.Size = new Size(TextRenderer.MeasureText(reset.Text, reset.Font).Width + Px.P(30), Px.P(32)); var box = new Panel { Dock = DockStyle.Right, Width = reset.Width, BackColor = Th.Bg }; reset.Location = new Point(0, Px.P(3)); box.Controls.Add(reset);
         reset.Click += (s, e) => {
             string q = shiftLayer ? Tr.F("Reset all bindings in {} (hypershift layer)?", Model.Name(p)) : Tr.F("Reset all bindings in {}?", Model.Name(p));
             if (MessageBox.Show(this, q + "\n\n" + Tr.T("Every button works as usual in this profile's programs again."), "Hypermouse", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK) {
@@ -356,16 +356,16 @@ class MainForm : Form {
         BuildUi();
         try { content.AutoScrollPosition = new Point(0, scroll); } catch (Exception) { }
     }
-    int CW { get { return Math.Max(420, Math.Min(900, content.Width - SystemInformation.VerticalScrollBarWidth - 46)); } }
+    int CW { get { return Math.Max(Px.P(420), Math.Min(Px.P(900), content.Width - SystemInformation.VerticalScrollBarWidth - Px.P(46))); } }
     void Center() {
         if (page == null) return;
         int cw = CW;
-        foreach (Control c in page.Controls) c.Width = cw;
+        page.SuspendLayout(); foreach (Control c in page.Controls) c.Width = cw; page.ResumeLayout();
         page.Left = Math.Max(0, (content.Width - SystemInformation.VerticalScrollBarWidth - cw) / 2) + content.AutoScrollPosition.X;
     }
     void ShowToast(string msg) {
         toast.Text = msg; toast.Visible = true; toast.BringToFront();
-        toast.Location = new Point(sidebar.Width + (ClientSize.Width - sidebar.Width - toast.Width) / 2, ClientSize.Height - toast.Height - 24);
+        toast.Location = new Point(sidebar.Width + (ClientSize.Width - sidebar.Width - toast.Width) / 2, ClientSize.Height - toast.Height - Px.P(24));
         toastTimer.Stop(); toastTimer.Start();
     }
     void Persist(string msg) {
@@ -388,13 +388,13 @@ class MainForm : Form {
     }
 
     // ---------------- page builders ----------------
-    void Heading(string t) { page.Controls.Add(new Label { Text = t, Font = Th.Title, ForeColor = Th.Fg, AutoSize = false, Height = 42, Padding = new Padding(2, 14, 0, 0) }); }
+    void Heading(string t) { page.Controls.Add(new Label { Text = t, Font = Th.Title, ForeColor = Th.Fg, AutoSize = false, Height = Px.P(42), Padding = new Padding(Px.P(2), Px.P(14), 0, 0) }); }
     void Desc(string t) {
-        var l = new Label { Text = t, ForeColor = Th.Dim, AutoSize = false, Font = Th.Base, Padding = new Padding(2, 0, 0, 6) };
-        l.Height = TextRenderer.MeasureText(t, Th.Base, new Size(CW - 10, 0), TextFormatFlags.WordBreak).Height + 10;
+        var l = new Label { Text = t, ForeColor = Th.Dim, AutoSize = false, Font = Th.Base, Padding = new Padding(Px.P(2), 0, 0, Px.P(6)) };
+        l.Height = TextRenderer.MeasureText(t, Th.Base, new Size(CW - Px.P(10), 0), TextFormatFlags.WordBreak).Height + Px.P(10);
         page.Controls.Add(l);
     }
-    void Gap() { page.Controls.Add(new Panel { Height = 10, BackColor = Th.Bg }); }
+    void Gap() { page.Controls.Add(new Panel { Height = Px.P(10), BackColor = Th.Bg }); }
     Row AddRow(string title, string sub) { var r = new Row(title, sub); page.Controls.Add(r); return r; }
     Toggle Switch(bool on, Action<bool> fn) { var t = new Toggle { On = on }; t.Changed += (s, e) => fn(t.On); return t; }
 
@@ -402,7 +402,7 @@ class MainForm : Form {
         page.SuspendLayout(); page.Controls.Clear();
         if (newVer != null) UpdateRow(Tr.F("Hypermouse {} is available", newVer), true);
         if (tab == "buttons") ButtonsPage(); else if (tab == "programs") ProgramsPage(); else SettingsPage();
-        page.ResumeLayout(); Center();
+        Center(); page.ResumeLayout(); content.PerformLayout();     // the rows get their width first, or the page is counted too tall
     }
 
     bool Adv { get { return Model.SetB("advanced"); } }
@@ -413,7 +413,7 @@ class MainForm : Form {
         string hs = J.S(J.Get(p, "shift_btn"));
         if (!string.IsNullOrEmpty(hs) && Adv) {
             Heading(Tr.T("Layer"));
-            var r = new FlowLayoutPanel { Height = 40, BackColor = Th.Bg, WrapContents = false };
+            var r = new FlowLayoutPanel { Height = Px.P(40), BackColor = Th.Bg, WrapContents = false };
             var bn = Th.Button(Tr.T("Normal"), !shiftLayer); var bs = Th.Button(Tr.F("Hypershift (hold {})", Model.SourceLabel(hs)), shiftLayer);
             bn.Click += (s, e) => { shiftLayer = false; Rebuild(); }; bs.Click += (s, e) => { shiftLayer = true; Rebuild(); };
             r.Controls.Add(bn); r.Controls.Add(bs); page.Controls.Add(r);
@@ -460,7 +460,7 @@ class MainForm : Form {
         var r = AddRow(title, null).Sign(SignOf(src));
         var b = Th.Button(Model.Pretty(v), false);
         if (v == null) { b.ForeColor = Th.Dim; b.Font = Th.Base; }
-        b.MaximumSize = new Size(360, 0); b.AutoEllipsis = true;
+        b.MaximumSize = new Size(Px.P(360), 0); b.AutoEllipsis = true;
         b.Click += (s, e) => {
             bool wheel = src.StartsWith("X");
             using (var d = new BindDialog(title, v, !wheel && layer == "binds")) {
@@ -536,11 +536,11 @@ class MainForm : Form {
             }
             var add = Th.Button("＋  " + Tr.T("Add program"), true);
             add.Click += (s, e) => AddProgram();
-            var fl = new FlowLayoutPanel { Height = 44, BackColor = Th.Bg, Padding = new Padding(0, 6, 0, 0) }; fl.Controls.Add(add); page.Controls.Add(fl);
+            var fl = new FlowLayoutPanel { Height = Px.P(44), BackColor = Th.Bg, Padding = new Padding(0, Px.P(6), 0, 0) }; fl.Controls.Add(add); page.Controls.Add(fl);
         }
         if (Adv) {
             Heading(Tr.T("Hypershift"));
-            var cb = new Drop { Width = 220 }; Th.Style(cb);
+            var cb = new Drop { Width = Px.P(220) }; Th.Style(cb);
             var srcs = new List<string> { null }; cb.Items.Add(Tr.T("Off"));
             foreach (var e in Model.Extra) if (!e[0].StartsWith("X")) { srcs.Add(e[0]); cb.Items.Add(Tr.T(e[1])); }
             if (Intercept.Status == "ok") for (int i = 0; i < 12; i++) { srcs.Add(Model.Sources[i]); cb.Items.Add(Tr.F("Button {}", i + 1)); }
@@ -558,15 +558,15 @@ class MainForm : Form {
     void SettingsPage() {
         Heading(Tr.T("Appearance"));
         var themes = new[] { "system", "dark", "light" };
-        var tc = new Drop { Width = 180 }; Th.Style(tc);
+        var tc = new Drop { Width = Px.P(180) }; Th.Style(tc);
         tc.Items.AddRange(new object[] { Tr.T("Follow the device"), Tr.T("On"), Tr.T("Off") });
         tc.SelectedIndex = Math.Max(0, Array.IndexOf(themes, Model.SetS("theme")));
         tc.SelectedIndexChanged += (s, e) => { Model.Settings["theme"] = themes[tc.SelectedIndex]; SaveQuiet(); Th.Apply(); Th.TitleBar(this); Rebuild(); };
         AddRow(Tr.T("Dark mode"), null).Add(tc);
         AddRow(Tr.T("Colours from the wallpaper"), Tr.T("The window and its buttons take the colours of your wallpaper")).Add(Switch(Model.Setting("tinted") == null || Model.SetB("tinted"), on => { Model.Settings["tinted"] = on; SaveQuiet(); Look.Wanted = on; Tone(); Th.Apply(); Th.TitleBar(this); Rebuild(); }));
-        var langs = new List<string> { "system" }; var lc = new Drop { Width = 180 }; Th.Style(lc);
+        var langs = new List<string> { "system" }; var lc = new Drop { Width = Px.P(180) }; Th.Style(lc);
         lc.Items.Add(Tr.Lang == "it" || Tr.Lang == "en" ? Tr.T("Automatic (system language)") : Tr.T("Follow the device"));
-        lc.Width = Math.Max(lc.Width, TextRenderer.MeasureText(lc.Items[0].ToString(), lc.Font).Width + SystemInformation.VerticalScrollBarWidth + 12);
+        lc.Width = Math.Max(lc.Width, TextRenderer.MeasureText(lc.Items[0].ToString(), lc.Font).Width + SystemInformation.VerticalScrollBarWidth + Px.P(12));
         foreach (var n in Strings.Names) { langs.Add(n[0]); lc.Items.Add(n[1]); }
         lc.SelectedIndex = Math.Max(0, langs.IndexOf(Model.SetS("language") ?? "system"));
         lc.SelectedIndexChanged += (s, e) => { Model.Settings["language"] = langs[lc.SelectedIndex]; SaveQuiet(); Tr.Set(langs[lc.SelectedIndex]); BuildTray(); Rebuild(); };
@@ -584,7 +584,7 @@ class MainForm : Form {
         };
         AddRow(Tr.T("Emergency stop shortcut"), Tr.T("Turns all mouse bindings off and on")).Add(sk);
         UpdateRow(Tr.F("Version {}", Model.Version), false);
-        var don = Th.Button("❤  " + Tr.T("Donate"), false);
+        var don = Th.Button("♥  " + Tr.T("Donate"), false);
         new ToolTip().SetToolTip(don, "ko-fi.com/dazfasta");
         don.Click += (s, e) => { try { Process.Start("https://ko-fi.com/dazfasta"); } catch { } };
         var fb = Th.Button(Tr.T("Send feedback"), false);
@@ -613,7 +613,7 @@ class MainForm : Form {
             Heading(Tr.T("Defaults for new bindings"));
             foreach (var t in new[] { new object[] { "turbo_rate", Tr.T("Turbo presses per second"), 1, 30, 1 }, new object[] { "macro_delay", Tr.T("Macro pause between keys (ms)"), 0, 2000, 10 } }) {
                 string key = (string)t[0];
-                var nu = new NumericUpDown { Minimum = (int)t[2], Maximum = (int)t[3], Increment = (int)t[4], Width = 90, Value = Math.Max((int)t[2], Math.Min((int)t[3], Model.SetN(key))) };
+                var nu = new NumericUpDown { Minimum = (int)t[2], Maximum = (int)t[3], Increment = (int)t[4], Width = Px.P(90), Value = Math.Max((int)t[2], Math.Min((int)t[3], Model.SetN(key))) };
                 Th.Style(nu);
                 nu.ValueChanged += (s, e) => { Model.Settings[key] = (long)nu.Value; SaveQuiet(); };
                 AddRow((string)t[1], null).Add(nu);
@@ -833,12 +833,12 @@ class MainForm : Form {
 static class InputBox {
     public static string Ask(IWin32Window owner, string title, string text, string initial, string ok) {
         using (var f = new Form { Text = title, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
-            StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(420, 140), BackColor = Th.Bg, ForeColor = Th.Fg, Font = Th.Base, ShowInTaskbar = false }) {
-            var l = new Label { Text = text, Location = new Point(16, 14), AutoSize = true };
-            var tb = new TextBox { Text = initial, Location = new Point(16, 44), Width = 388 }; Th.Style(tb);
+            StartPosition = FormStartPosition.CenterParent, AutoScaleMode = AutoScaleMode.None, ClientSize = new Size(Px.P(420), Px.P(140)), BackColor = Th.Bg, ForeColor = Th.Fg, Font = Th.Base, ShowInTaskbar = false }) {
+            var l = new Label { Text = text, Location = new Point(Px.P(16), Px.P(14)), AutoSize = true };
+            var tb = new TextBox { Text = initial, Location = new Point(Px.P(16), Px.P(44)), Width = Px.P(388) }; Th.Style(tb);
             var okb = Th.Button(ok, true); okb.DialogResult = DialogResult.OK;
             var cb = Th.Button(Tr.T("Cancel"), false); cb.DialogResult = DialogResult.Cancel;
-            var fl = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, Dock = DockStyle.Bottom, Height = 48, Padding = new Padding(8) };
+            var fl = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, Dock = DockStyle.Bottom, Height = Px.P(48), Padding = new Padding(Px.P(8)) };
             fl.Controls.Add(okb); fl.Controls.Add(cb);
             f.Controls.Add(l); f.Controls.Add(tb); f.Controls.Add(fl);
             f.AcceptButton = okb; f.CancelButton = cb;
@@ -855,21 +855,21 @@ class FeedbackForm : Form {
     static readonly string[] Fields = { "entry.508560297", "entry.200887520", "entry.988882601" };
     public FeedbackForm() {
         Text = Tr.T("Send feedback"); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false;
-        StartPosition = FormStartPosition.CenterParent; AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi;
+        StartPosition = FormStartPosition.CenterParent; AutoScaleMode = AutoScaleMode.None;
         BackColor = Th.Bg; ForeColor = Th.Fg; Font = Th.Base; KeyPreview = true;
         HandleCreated += (s, e) => Th.TitleBar(this);
-        const int W = 460, M = 22;
+        int W = Px.P(460), M = Px.P(22);
         int build; int.TryParse(Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "CurrentBuildNumber", "0") as string, out build);
         string info = "Hypermouse " + Model.Version + " · Windows " + (build >= 22000 ? "11" : "10") + " (" + build + ")";
-        var ask = new Label { Text = Tr.T("What is good, what is wrong, or what do you miss?"), AutoSize = true, MaximumSize = new Size(W - 2 * M, 0), Location = new Point(M, 18) };
-        var text = new TextBox { Multiline = true, AcceptsReturn = true, MaxLength = 5000, Bounds = new Rectangle(M, 62, W - 2 * M, 130) };
-        var l2 = new Label { Text = Tr.T("Email or Discord, if you want an answer (optional)"), AutoSize = true, MaximumSize = new Size(W - 2 * M, 0), Location = new Point(M, 204) };
-        var who = new TextBox { MaxLength = 200, Bounds = new Rectangle(M, 246, W - 2 * M, 28) };
+        var ask = new Label { Text = Tr.T("What is good, what is wrong, or what do you miss?"), AutoSize = true, MaximumSize = new Size(W - 2 * M, 0), Location = new Point(M, Px.P(18)) };
+        var text = new TextBox { Multiline = true, AcceptsReturn = true, MaxLength = 5000, Bounds = new Rectangle(M, Px.P(62), W - 2 * M, Px.P(130)) };
+        var l2 = new Label { Text = Tr.T("Email or Discord, if you want an answer (optional)"), AutoSize = true, MaximumSize = new Size(W - 2 * M, 0), Location = new Point(M, Px.P(204)) };
+        var who = new TextBox { MaxLength = 200, Bounds = new Rectangle(M, Px.P(246), W - 2 * M, Px.P(28)) };
         Th.Style(text); Th.Style(who);
-        var also = new Label { Text = Tr.F("Also sent: {}", info), AutoSize = true, MaximumSize = new Size(W - 2 * M, 0), ForeColor = Th.Dim, Font = Th.Small, Location = new Point(M, 284) };
-        var say = new Label { AutoSize = true, MaximumSize = new Size(W - 2 * M - 130, 0), Location = new Point(M, 334) };
+        var also = new Label { Text = Tr.F("Also sent: {}", info), AutoSize = true, MaximumSize = new Size(W - 2 * M, 0), ForeColor = Th.Dim, Font = Th.Small, Location = new Point(M, Px.P(284)) };
+        var say = new Label { AutoSize = true, MaximumSize = new Size(W - 2 * M - Px.P(130), 0), Location = new Point(M, Px.P(334)) };
         var send = Th.Button(Tr.T("Send"), true); send.Enabled = false;
-        send.Location = new Point(W - M - send.PreferredSize.Width, 330);
+        send.Location = new Point(W - M - send.PreferredSize.Width, Px.P(330));
         text.TextChanged += (s, e) => send.Enabled = text.Text.Trim() != "";
         var ui = System.Threading.SynchronizationContext.Current;
         bool sent = false;
@@ -891,7 +891,7 @@ class FeedbackForm : Form {
             });
         };
         KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(); };
-        ClientSize = new Size(W, 384);
+        ClientSize = new Size(W, Px.P(384));
         Controls.AddRange(new Control[] { ask, text, l2, who, also, say, send });
     }
 }
@@ -901,7 +901,7 @@ class KeyCaptureForm : Form {
     public KeyCaptureForm(string text, bool needModifier) {
         needMod = needModifier;
         Text = "Hypermouse"; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false;
-        StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(400, 110); BackColor = Th.Bg; ForeColor = Th.Fg; Font = Th.Base; KeyPreview = true;
+        StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(Px.P(400), Px.P(110)); BackColor = Th.Bg; ForeColor = Th.Fg; Font = Th.Base; KeyPreview = true;
         Controls.Add(new Label { Text = text, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter });
         HandleCreated += (s, e) => Th.TitleBar(this);
     }
@@ -944,10 +944,10 @@ class AddProgramForm : Form {
     ListBox list; TextBox tb; List<string> exes = new List<string>();
     public AddProgramForm() {
         Text = Tr.T("Add program"); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false;
-        StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(520, 470); BackColor = Th.Bg; ForeColor = Th.Fg; Font = Th.Base;
+        StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(Px.P(520), Px.P(470)); BackColor = Th.Bg; ForeColor = Th.Fg; Font = Th.Base;
         HandleCreated += (s, e) => Th.TitleBar(this);
-        var l = new Label { Text = Tr.T("Pick from what is open right now. Start the game first if it is not listed."), Location = new Point(16, 12), Size = new Size(488, 40) };
-        list = new ListBox { Location = new Point(16, 56), Size = new Size(488, 260), SelectionMode = SelectionMode.MultiExtended, IntegralHeight = false }; Th.Style(list);
+        var l = new Label { Text = Tr.T("Pick from what is open right now. Start the game first if it is not listed."), Location = new Point(Px.P(16), Px.P(12)), Size = new Size(Px.P(488), Px.P(40)) };
+        list = new ListBox { Location = new Point(Px.P(16), Px.P(56)), Size = new Size(Px.P(488), Px.P(260)), SelectionMode = SelectionMode.MultiExtended, IntegralHeight = false }; Th.Style(list);
         foreach (var pr in Process.GetProcesses().OrderBy(x => x.ProcessName)) {
             try {
                 if (pr.MainWindowHandle == IntPtr.Zero || string.IsNullOrEmpty(pr.MainWindowTitle)) continue;
@@ -957,15 +957,15 @@ class AddProgramForm : Form {
             } catch (Exception) { }
         }
         if (exes.Count == 0) list.Items.Add(Tr.T("No open windows found"));
-        var l2 = new Label { Text = Tr.T("Programs (.exe)") + ":", Location = new Point(16, 328), AutoSize = true };
-        tb = new TextBox { Location = new Point(16, 352), Width = 380 }; Th.Style(tb);
+        var l2 = new Label { Text = Tr.T("Programs (.exe)") + ":", Location = new Point(Px.P(16), Px.P(328)), AutoSize = true };
+        tb = new TextBox { Location = new Point(Px.P(16), Px.P(352)), Width = Px.P(380) }; Th.Style(tb);
         var cue = Tr.T("Type the program's file name, e.g. game.exe");
         new ToolTip().SetToolTip(tb, cue);
-        var browse = Th.Button(Tr.T("Browse…"), false); browse.Location = new Point(404, 348);
+        var browse = Th.Button(Tr.T("Browse…"), false); browse.Location = new Point(Px.P(404), Px.P(348));
         browse.Click += (s, e) => {
             using (var d = new OpenFileDialog { Filter = "*.exe|*.exe" }) if (d.ShowDialog(this) == DialogResult.OK) tb.Text = Path.GetFileName(d.FileName);
         };
-        var pick = Th.Button(Tr.T("Pick window…"), false); pick.Location = new Point(16, 392);
+        var pick = Th.Button(Tr.T("Pick window…"), false); pick.Location = new Point(Px.P(16), Px.P(392));
         pick.Click += (s, e) => PickWindow(pick);
         var ok = Th.Button(Tr.T("Add"), true); ok.Click += (s, e) => {
             foreach (int i in list.SelectedIndices) if (i < exes.Count) Chosen.Add(exes[i]);
@@ -973,7 +973,7 @@ class AddProgramForm : Form {
             if (Chosen.Count > 0) DialogResult = DialogResult.OK;
         };
         var cancel = Th.Button(Tr.T("Cancel"), false); cancel.DialogResult = DialogResult.Cancel;
-        var fl = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, Dock = DockStyle.Bottom, Height = 48, Padding = new Padding(8) };
+        var fl = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, Dock = DockStyle.Bottom, Height = Px.P(48), Padding = new Padding(Px.P(8)) };
         fl.Controls.Add(ok); fl.Controls.Add(cancel);
         Controls.AddRange(new Control[] { l, list, l2, tb, browse, pick, fl });
         list.DoubleClick += (s, e) => ok.PerformClick();
@@ -1003,7 +1003,7 @@ class KeyPicker : FlowLayoutPanel {
         dlg = d; Value = value;
         AutoSize = true; WrapContents = false; BackColor = Color.Transparent; Margin = new Padding(0);
         btn = Th.Button("", false); btn.Click += (s, e) => dlg.StartCapture(this);
-        more = Th.Button("▾", false); more.AutoSize = false; more.Width = 32;
+        more = Th.Button("▾", false); more.AutoSize = false; more.Width = Px.P(32);
         var m = new ContextMenuStrip();
         if (self) m.Items.Add(Tr.T("Normal button"), null, (s, e) => Set("self"));
         foreach (var c in Model.Clicks) if (twice || c[0] != "double") { string id = c[0]; m.Items.Add(Tr.T(c[1]), null, (s, e) => Set(J.Obj("type", "click", "click", id))); }
@@ -1035,7 +1035,7 @@ class BindDialog : Form {
 
     public BindDialog(string title, object value, bool allowHold) {
         Text = title; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false;
-        StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(520, 400); BackColor = Th.Bg; ForeColor = Th.Fg; Font = Th.Base; KeyPreview = true;
+        StartPosition = FormStartPosition.CenterParent; ClientSize = new Size(Px.P(520), Px.P(400)); BackColor = Th.Bg; ForeColor = Th.Fg; Font = Th.Base; KeyPreview = true;
         HandleCreated += (s, e) => Th.TitleBar(this);
         string t = J.Type(value) ?? "action";
         var vd = J.D(value) ?? new Dictionary<string, object>();
@@ -1048,27 +1048,27 @@ class BindDialog : Form {
         foreach (var x in Advanced) if ((Model.SetB("advanced") || x[0] == t) && (allowHold || (x[0] != "turbo" && x[0] != "taphold"))) types.Add(x);
 
         var top = new Row(Tr.T("Action"), null) { Dock = DockStyle.Top };
-        kind = new Drop { Width = 290 }; Th.Style(kind);
+        kind = new Drop { Width = Px.P(290) }; Th.Style(kind);
         foreach (var x in types) kind.Items.Add(Tr.T(x[1]));
         kind.SelectedIndex = Math.Max(0, types.FindIndex(x => x[0] == t));
         kind.SelectedIndexChanged += (s, e) => ShowKind();
         top.Add(kind);
-        body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 10, 0, 0), BackColor = Th.Bg };
-        var bottom = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, Dock = DockStyle.Bottom, Height = 50, Padding = new Padding(8), BackColor = Th.Bg };
+        body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, Px.P(10), 0, 0), BackColor = Th.Bg };
+        var bottom = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, Dock = DockStyle.Bottom, Height = Px.P(50), Padding = new Padding(Px.P(8)), BackColor = Th.Bg };
         var save = Th.Button(Tr.T("Save"), true); save.Click += (s, e) => DoSave();
         var cancel = Th.Button(Tr.T("Cancel"), false); cancel.Click += (s, e) => { DialogResult = DialogResult.Cancel; };
-        err = new Label { AutoSize = true, ForeColor = Th.Danger, Margin = new Padding(3, 10, 12, 0) };
+        err = new Label { AutoSize = true, ForeColor = Th.Danger, Margin = new Padding(Px.P(3), Px.P(10), Px.P(12), 0) };
         bottom.Controls.Add(save); bottom.Controls.Add(cancel); bottom.Controls.Add(err);
         Controls.Add(body); Controls.Add(top); Controls.Add(bottom);
-        Padding = new Padding(14, 14, 14, 0);
+        Padding = new Padding(Px.P(14), Px.P(14), Px.P(14), 0);
 
         // common action
-        act = new Drop { Width = 260, MaxDropDownItems = 16 }; Th.Style(act);
+        act = new Drop { Width = Px.P(260), MaxDropDownItems = 16 }; Th.Style(act);
         foreach (var a in Model.Actions) act.Items.Add(Tr.T(a[1]));
         act.SelectedIndex = Math.Max(0, Array.FindIndex(Model.Actions, a => t == "action" && a[0] == J.S(J.Get(vd, "id"))));
         Section("action", null, new Row(Tr.T("Does"), null).Add(act));
         // click
-        clk = new Drop { Width = 200 }; Th.Style(clk);
+        clk = new Drop { Width = Px.P(200) }; Th.Style(clk);
         foreach (var c in Model.Clicks) clk.Items.Add(Tr.T(c[1]));
         int ci = Array.FindIndex(Model.Clicks, c => t == "click" && c[0] == J.S(J.Get(vd, "click"))); clk.SelectedIndex = ci >= 0 ? ci : 1;
         Section("click", null, new Row(Tr.T("Click"), null).Add(clk));
@@ -1076,7 +1076,7 @@ class BindDialog : Form {
         keyBtn = Th.Button("", false); keyBtn.Click += (s, e) => StartCapture("key");
         Section("key", Tr.T("Click the button, then press the key or combination."), new Row(Tr.T("Sends"), null).Add(keyBtn));
         // text
-        txt = new TextBox { Width = 300, Text = t == "text" ? (J.S(J.Get(vd, "text")) ?? "").Replace("\n", "\\n") : "" }; Th.Style(txt);
+        txt = new TextBox { Width = Px.P(300), Text = t == "text" ? (J.S(J.Get(vd, "text")) ?? "").Replace("\n", "\\n") : "" }; Th.Style(txt);
         Section("text", Tr.T("Text to type") + " (\\n = " + Tr.T("Enter") + ")", new Row(Tr.T("Text to type"), null).Add(txt));
         // disable / next profile
         Section("disable", Tr.T("The button does nothing in this profile's programs."));
@@ -1084,7 +1084,7 @@ class BindDialog : Form {
         // tap/hold
         tap = new KeyPicker(this, t == "taphold" ? (J.Get(vd, "tap") ?? "self") : "self", true, true);
         hold = new KeyPicker(this, t == "taphold" ? J.Get(vd, "hold") : null, false, true);
-        holdMs = new NumericUpDown { Minimum = 100, Maximum = 1500, Increment = 50, Width = 80, Value = t == "taphold" ? Math.Max(100, Math.Min(1500, J.N(J.Get(vd, "ms"), 300))) : 300 }; Th.Style(holdMs);
+        holdMs = new NumericUpDown { Minimum = 100, Maximum = 1500, Increment = 50, Width = Px.P(80), Value = t == "taphold" ? Math.Max(100, Math.Min(1500, J.N(J.Get(vd, "ms"), 300))) : 300 }; Th.Style(holdMs);
         Section("taphold", Tr.T("A quick press does one thing, holding the button does another."),
             new Row(Tr.T("Tap"), null).Add(tap), new Row(Tr.T("Hold"), null).Add(hold), new Row(Tr.T("Hold longer than (ms)"), null).Add(holdMs));
         // toggle
@@ -1096,18 +1096,18 @@ class BindDialog : Form {
         undo.Click += (s, e) => { if (steps.Count > 0) steps.RemoveAt(steps.Count - 1); while (delays.Count > Math.Max(0, steps.Count - 1)) delays.RemoveAt(delays.Count - 1); UpdateLabels(); };
         var clear = Th.Button("✕", false); new ToolTip().SetToolTip(clear, Tr.T("Clear"));
         clear.Click += (s, e) => { steps.Clear(); delays.Clear(); UpdateLabels(); };
-        stepsL = new Label { AutoSize = false, Height = 60, ForeColor = Th.Fg, BackColor = Th.Card, Padding = new Padding(10, 6, 10, 6), Dock = DockStyle.Top };
+        stepsL = new Label { AutoSize = false, Height = Px.P(60), ForeColor = Th.Fg, BackColor = Th.Card, Padding = new Padding(Px.P(10), Px.P(6), Px.P(10), Px.P(6)), Dock = DockStyle.Top };
         timed = new Toggle { On = delays.Count > 0 }; timed.Changed += (s, e) => delayRow.Visible = !timed.On;
-        delay = new NumericUpDown { Minimum = 0, Maximum = 2000, Increment = 10, Width = 80, Value = t == "macro" ? Math.Min(2000, J.N(J.Get(vd, "delay"), 50)) : Math.Min(2000, Model.SetN("macro_delay")) }; Th.Style(delay);
+        delay = new NumericUpDown { Minimum = 0, Maximum = 2000, Increment = 10, Width = Px.P(80), Value = t == "macro" ? Math.Min(2000, J.N(J.Get(vd, "delay"), 50)) : Math.Min(2000, Model.SetN("macro_delay")) }; Th.Style(delay);
         delayRow = new Row(Tr.T("Pause between keys (ms)"), null).Add(delay); delayRow.Visible = !timed.On;
         var mv = t == "macro" ? vd : new Dictionary<string, object>();
         var addClick = Th.Button(Tr.T("Add click") + "  ▾", false); var cm = new ContextMenuStrip();
         foreach (var c in Model.Clicks) if (c[0] != "double") { string b = c[2]; cm.Items.Add(Tr.T(c[1]), null, (s, e) => AddStep(b)); }
         addClick.Click += (s, e) => cm.Show(addClick, new Point(0, addClick.Height));
         new ToolTip().SetToolTip(addClick, Tr.T("Adds a mouse click to the macro"));
-        press = new NumericUpDown { Minimum = 0, Maximum = 2000, Increment = 10, Width = 80, Value = Math.Max(0, Math.Min(2000, J.N(J.Get(mv, "hold"), 0))) }; Th.Style(press);
+        press = new NumericUpDown { Minimum = 0, Maximum = 2000, Increment = 10, Width = Px.P(80), Value = Math.Max(0, Math.Min(2000, J.N(J.Get(mv, "hold"), 0))) }; Th.Style(press);
         new ToolTip().SetToolTip(press, Tr.T("How long each key or click is held down. 0 = a quick tap."));
-        gap = new NumericUpDown { Minimum = 0, Maximum = 5000, Increment = 10, Width = 80, Value = Math.Max(0, Math.Min(5000, J.N(J.Get(mv, "gap"), 100))) }; Th.Style(gap);
+        gap = new NumericUpDown { Minimum = 0, Maximum = 5000, Increment = 10, Width = Px.P(80), Value = Math.Max(0, Math.Min(5000, J.N(J.Get(mv, "gap"), 100))) }; Th.Style(gap);
         new ToolTip().SetToolTip(gap, Tr.T("Wait time before the macro starts over. 1000 ms = 1 second."));
         repeat = new Toggle { On = J.B(J.Get(mv, "repeat"), false) }; repeat.Changed += (s, e) => gapRow.Visible = repeat.On;
         gapRow = new Row(Tr.T("Pause between rounds (ms)"), null).Add(gap); gapRow.Visible = repeat.On;
@@ -1119,11 +1119,11 @@ class BindDialog : Form {
             new Row(Tr.T("Repeat until I press again"), Tr.T("One press starts it, the next press stops it")).Add(repeat), gapRow);
         // turbo
         tkey = new KeyPicker(this, t == "turbo" ? J.Get(vd, "key") : null, false, false);
-        rate = new NumericUpDown { Minimum = 1, Maximum = 30, Width = 80, Value = t == "turbo" ? Math.Max(1, Math.Min(30, J.N(J.Get(vd, "rate"), 10))) : Math.Max(1, Math.Min(30, Model.SetN("turbo_rate"))) }; Th.Style(rate);
+        rate = new NumericUpDown { Minimum = 1, Maximum = 30, Width = Px.P(80), Value = t == "turbo" ? Math.Max(1, Math.Min(30, J.N(J.Get(vd, "rate"), 10))) : Math.Max(1, Math.Min(30, Model.SetN("turbo_rate"))) }; Th.Style(rate);
         Section("turbo", Tr.T("While you hold the mouse button, the key is pressed again and ") + Tr.T("again – like a turbo button. It stops when you let go."),
             new Row(Tr.T("Repeats"), null).Add(tkey), new Row(Tr.T("Presses per second"), null).Add(rate));
         // script
-        cmd = new TextBox { Width = 260, Text = t == "script" ? J.S(J.Get(vd, "command")) ?? "" : "" }; Th.Style(cmd);
+        cmd = new TextBox { Width = Px.P(260), Text = t == "script" ? J.S(J.Get(vd, "command")) ?? "" : "" }; Th.Style(cmd);
         var pick = Th.Button("📂", false); new ToolTip().SetToolTip(pick, Tr.T("Choose a script file"));
         pick.Click += (s, e) => { using (var d = new OpenFileDialog { Title = Tr.T("Choose a script") }) if (d.ShowDialog(this) == DialogResult.OK) cmd.Text = "\"" + d.FileName + "\""; };
         Section("script", Tr.T("Runs a command or a script file when you press the button (with cmd, as you)."), new Row(Tr.T("Command"), null).Add(pick).Add(cmd));
@@ -1136,11 +1136,11 @@ class BindDialog : Form {
         var p = new Panel { Dock = DockStyle.Fill, BackColor = Th.Bg, Visible = false };
         var inner = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Th.Bg, AutoScroll = true }; Th.Bars(inner);
         if (desc != null) {
-            var l = new Label { Text = desc, ForeColor = Th.Dim, AutoSize = false, Width = 470 };
-            l.Height = TextRenderer.MeasureText(desc, Th.Base, new Size(462, 0), TextFormatFlags.WordBreak).Height + 10;
+            var l = new Label { Text = desc, ForeColor = Th.Dim, AutoSize = false, Width = Px.P(470) };
+            l.Height = TextRenderer.MeasureText(desc, Th.Base, new Size(Px.P(462), 0), TextFormatFlags.WordBreak).Height + Px.P(10);
             inner.Controls.Add(l);
         }
-        foreach (var c in items) { c.Width = 470; inner.Controls.Add(c); }
+        foreach (var c in items) { c.Width = Px.P(470); inner.Controls.Add(c); }
         p.Controls.Add(inner); body.Controls.Add(p); panels[id] = p;
     }
     string Kind { get { return types[Math.Max(0, kind.SelectedIndex)][0]; } }
@@ -1148,8 +1148,9 @@ class BindDialog : Form {
         StopCapture();
         foreach (var kv in panels) kv.Value.Visible = kv.Key == Kind;
         err.Text = "";
-        int h = Kind == "macro" ? 650 : Kind == "taphold" || Kind == "turbo" ? 380 : 300;
+        int h = Kind == "macro" ? 650 : Kind == "taphold" || Kind == "turbo" ? 380 : 300; var area = Screen.FromControl(this).WorkingArea; h = Math.Min(Px.P(h), area.Height - Px.P(48));
         ClientSize = new Size(ClientSize.Width, h);
+        if (Visible && Bottom > area.Bottom) Top = Math.Max(area.Top, area.Bottom - Height);
     }
     List<string> modsDown = new List<string>();   // Shift, Ctrl … held down with no other key yet
     public void StartCapture(object what) { Cap = what; modsDown.Clear(); UpdateLabels(); }

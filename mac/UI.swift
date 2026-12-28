@@ -92,10 +92,18 @@ final class KeyCapture {
     static var monitor: Any?
     static func start(needModifier: Bool = false, _ done: @escaping (String?) -> Void) {
         stop()
-        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { e in
+        var alone = [String]()          // Shift, Ctrl … held down with no other key yet
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { e in
+            let f = e.modifierFlags
+            if e.type == .flagsChanged {        // let go without another key: that is the choice
+                guard !needModifier, let name = Keys.names[e.keyCode], let own = Out.own[name] else { return e }
+                if alone.contains(name) { let combo = Keys.joinMods(alone); alone = []; done(combo) }
+                else if UInt64(f.rawValue) & own & 0xFFFF0000 != 0 { alone.append(name) }
+                return e
+            }
+            alone = []
             guard let name = Keys.names[e.keyCode] else { return nil }
             var mods = [String]()
-            let f = e.modifierFlags
             if f.contains(.control) { mods.append("C") }
             if f.contains(.shift) { mods.append("Shift") }
             if f.contains(.option) { mods.append("Alt") }
