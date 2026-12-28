@@ -110,6 +110,9 @@ Interception driver – Hypermouse offers to install it under **Settings → Mic
    (or System Settings → Privacy & Security → **Open Anyway**).
 3. Allow Hypermouse under **System Settings → Privacy & Security → Accessibility**,
    and under **Input Monitoring** if your mouse sends keys. The app shows you where.
+   On macOS 27 the first list is called **System & App Protection Override**.
+
+Does it not work after an update, although the switch is on? macOS remembers the old version. Take Hypermouse away from both lists with **−**, and open the app again.
 
 It lives in the menu bar. Build it yourself with `mac/build.sh` (needs only `xcode-select --install`).
 
