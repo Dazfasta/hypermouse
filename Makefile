@@ -3,6 +3,7 @@ DESTDIR ?=
 LIB = $(PREFIX)/share/hypermouse
 UDEVDIR ?= $(PREFIX)/lib/udev/rules.d
 UNITDIR ?= $(PREFIX)/lib/systemd/user
+AUTOSTARTDIR ?= /etc/xdg/autostart
 
 install:
 	install -Dm755 bin/hypermouse $(DESTDIR)$(PREFIX)/bin/hypermouse
@@ -24,6 +25,10 @@ install:
 	install -dm755 $(DESTDIR)$(UNITDIR)
 	sed 's|@LIB@|$(LIB)|' data/hypermouse.service > $(DESTDIR)$(UNITDIR)/hypermouse.service
 	sed 's|@LIB@|$(LIB)|' data/hypermouse-tray.service > $(DESTDIR)$(UNITDIR)/hypermouse-tray.service
+	install -Dm755 data/hm-login.sh $(DESTDIR)$(LIB)/hm-login.sh
+	install -dm755 $(DESTDIR)$(AUTOSTARTDIR)
+	sed 's|@LIB@|$(LIB)|' data/hypermouse-login.desktop > $(DESTDIR)$(AUTOSTARTDIR)/hypermouse-login.desktop
+	chmod 644 $(DESTDIR)$(AUTOSTARTDIR)/hypermouse-login.desktop
 	install -Dm644 data/70-hypermouse.rules $(DESTDIR)$(UDEVDIR)/70-hypermouse.rules
 	install -Dm644 LICENSE $(DESTDIR)$(PREFIX)/share/licenses/hypermouse/LICENSE
 
@@ -34,6 +39,7 @@ uninstall:
 	      $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/io.github.dazfasta.Hypermouse.svg \
 	      $(DESTDIR)$(UNITDIR)/hypermouse.service \
 	      $(DESTDIR)$(UNITDIR)/hypermouse-tray.service \
+	      $(DESTDIR)$(AUTOSTARTDIR)/hypermouse-login.desktop \
 	      $(DESTDIR)$(UDEVDIR)/70-hypermouse.rules
 	rm -rf $(DESTDIR)$(PREFIX)/share/licenses/hypermouse
 

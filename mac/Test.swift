@@ -85,6 +85,8 @@ enum TestMode {
             if let e = NSEvent.keyEvent(with: t, location: .zero, modifierFlags: f, timestamp: 0, windowNumber: win.windowNumber, context: nil, characters: t == .keyDown ? "b" : "",
                                         charactersIgnoringModifiers: t == .keyDown ? "b" : "", isARepeat: false, keyCode: code) { NSApp.sendEvent(e) }
         }
+        let twin = Model.newProfile("Twin", from: Model.profiles[0]), first = Model.profiles[0]["binds"] as? Dict ?? [:]
+        w("\(twin["everywhere"] == nil && J.s(twin["name"]) == "Twin" && NSDictionary(dictionary: twin["binds"] as? Dict ?? [:]).isEqual(to: first) && (twin["apps"] as? [Any])?.isEmpty == true ? "PASS" : "FAIL") copying a profile")
         var picked = [String]()
         KeyCapture.start { picked.append($0 ?? "nil") }
         key(.flagsChanged, 56, [.shift]); key(.flagsChanged, 56, [])

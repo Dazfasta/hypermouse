@@ -115,7 +115,13 @@ enum Keys {
 
 // ---------- model ----------
 enum Model {
-    static let version = "1.2.10"
+    static let version = "1.2.11"
+    /// A copy has all the buttons, but its own programs: two profiles for the same program would fight.
+    static func newProfile(_ name: String, from source: Dict? = nil) -> Dict {
+        var made = source ?? ["binds": Dict()]
+        made["everywhere"] = nil; made["off"] = nil; made["name"] = name; made["apps"] = [Any]()
+        return made
+    }
     static let dir: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Hypermouse")
     static var store: URL { dir.appendingPathComponent("profiles.json") }
     static var backups: URL { dir.appendingPathComponent("backups") }

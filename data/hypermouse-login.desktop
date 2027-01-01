@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Hypermouse
+Comment=Starts your mouse buttons at login on desktops without graphical-session.target
+Exec=/bin/sh @LIB@/hm-login.sh
+TryExec=@LIB@/hm-login.sh
+Icon=io.github.dazfasta.Hypermouse
+NoDisplay=true
+X-systemd-skip=true

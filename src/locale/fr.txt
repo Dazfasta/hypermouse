@@ -403,3 +403,4 @@ Répéter jusqu'au prochain appui
 Un appui démarre, le suivant arrête
 Pause entre les répétitions (ms)
 Temps d'attente avant que la macro recommence. 1000 ms = 1 seconde.
+Copier le profil

@@ -107,6 +107,7 @@ $POST
 /usr/share/licenses/hypermouse
 /usr/lib/systemd/user/hypermouse.service
 /usr/lib/systemd/user/hypermouse-tray.service
+/etc/xdg/autostart/hypermouse-login.desktop
 /usr/lib/udev/rules.d/70-hypermouse.rules
 /usr/lib/modules-load.d/hypermouse-uinput.conf
 SPEC

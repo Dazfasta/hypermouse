@@ -403,3 +403,4 @@ Powtarzaj, aż nacisnę ponownie
 Jedno naciśnięcie uruchamia, następne zatrzymuje
 Przerwa między powtórzeniami (ms)
 Czas oczekiwania, zanim makro zacznie od nowa. 1000 ms = 1 sekunda.
+Kopiuj profil

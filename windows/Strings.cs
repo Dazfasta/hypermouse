@@ -407,6 +407,7 @@ static class Strings {
     "One press starts it, the next press stops it",
     "Pause between rounds (ms)",
     "Wait time before the macro starts over. 1000 ms = 1 second.",
+    "Copy profile",
   };
   public static readonly Dictionary<string, Dictionary<string, string>> Win = new Dictionary<string, Dictionary<string, string>> {
     {"Colours from the wallpaper", new Dictionary<string, string> { {"sv", "Färger från bakgrundsbilden"}, {"de", "Farben aus dem Hintergrundbild"}, {"es", "Colores del fondo de pantalla"}, {"fr", "Couleurs du fond d'écran"}, {"pl", "Kolory z tapety"}, {"pt_BR", "Cores do papel de parede"}, {"ru", "Цвета из обоев"}, {"it", "Colori dallo sfondo"} }},
@@ -860,6 +861,7 @@ static class Strings {
       "Ett tryck startar, nästa tryck stoppar",
       "Paus mellan varven (ms)",
       "Väntetid innan makrot börjar om. 1000 ms = 1 sekund.",
+      "Kopiera profilen",
     }},
     {"de", new string[] {
       "Standard",
@@ -1267,6 +1269,7 @@ static class Strings {
       "Ein Druck startet, der nächste stoppt",
       "Pause zwischen Durchgängen (ms)",
       "Wartezeit, bevor das Makro neu beginnt. 1000 ms = 1 Sekunde.",
+      "Profil kopieren",
     }},
     {"es", new string[] {
       "Predeterminado",
@@ -1674,6 +1677,7 @@ static class Strings {
       "Una pulsación lo inicia, la siguiente lo detiene",
       "Pausa entre repeticiones (ms)",
       "Tiempo de espera antes de que la macro vuelva a empezar. 1000 ms = 1 segundo.",
+      "Copiar perfil",
     }},
     {"fr", new string[] {
       "Par défaut",
@@ -2081,6 +2085,7 @@ static class Strings {
       "Un appui démarre, le suivant arrête",
       "Pause entre les répétitions (ms)",
       "Temps d'attente avant que la macro recommence. 1000 ms = 1 seconde.",
+      "Copier le profil",
     }},
     {"it", new string[] {
       "Predefinito",
@@ -2488,6 +2493,7 @@ static class Strings {
       "Una pressione avvia, la successiva ferma",
       "Pausa tra le ripetizioni (ms)",
       "Attesa prima che la macro ricominci. 1000 ms = 1 secondo.",
+      "Copia profilo",
     }},
     {"pl", new string[] {
       "Domyślnie",
@@ -2895,6 +2901,7 @@ static class Strings {
       "Jedno naciśnięcie uruchamia, następne zatrzymuje",
       "Przerwa między powtórzeniami (ms)",
       "Czas oczekiwania, zanim makro zacznie od nowa. 1000 ms = 1 sekunda.",
+      "Kopiuj profil",
     }},
     {"pt_BR", new string[] {
       "Padrão",
@@ -3302,6 +3309,7 @@ static class Strings {
       "Um toque inicia, o próximo para",
       "Pausa entre repetições (ms)",
       "Tempo de espera antes de a macro recomeçar. 1000 ms = 1 segundo.",
+      "Copiar perfil",
     }},
     {"ru", new string[] {
       "По умолчанию",
@@ -3709,6 +3717,7 @@ static class Strings {
       "Одно нажатие запускает, следующее останавливает",
       "Пауза между повторами (мс)",
       "Время ожидания перед повтором макроса. 1000 мс = 1 секунда.",
+      "Копировать профиль",
     }},
   };
   public static readonly string[][] Names = { new[]{"en","English"}, new[]{"sv","Svenska"}, new[]{"de","Deutsch"}, new[]{"es","Español"}, new[]{"fr","Français"}, new[]{"it","Italiano"}, new[]{"pl","Polski"}, new[]{"pt_BR","Português (Brasil)"}, new[]{"ru","Русский"} };

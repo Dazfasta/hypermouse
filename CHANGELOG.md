@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.11
+
+- **Copy a profile:** the new button next to + makes a new profile with all the buttons you have already set. Choose its programs and change only what
+  should be different (Linux, Windows, macOS)
+- Linux: **mouse buttons start at login on Cinnamon (Linux Mint), XFCE, MATE and others too.** Before, they had to be switched on by hand after every login
+
 ## 1.2.10
 
 - macOS: **Shift, Ctrl, Option or Cmd alone on a mouse button**, as on Linux and Windows. It is held down for as long as you hold the mouse button,

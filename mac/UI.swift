@@ -224,6 +224,7 @@ struct ProfileBar: View {
                 }
             }.labelsHidden().frame(maxWidth: 360)
             Button { s.text = ""; s.asking = "new" } label: { Image(systemName: "plus") }.help(T("New profile"))
+            Button { s.text = ""; s.asking = "copy" } label: { Image(systemName: "doc.on.doc") }.help(T("Copy profile")).disabled(st.prof == nil)
             Button { s.text = J.s(st.prof?["name"]) ?? ""; s.asking = "rename" } label: { Image(systemName: "pencil") }.help(T("Rename profile")).disabled(st.prof == nil)
             Button { s.confirmDelete = true } label: { Image(systemName: "trash") }.help(T("Delete profile")).disabled(st.prof == nil)
             Menu {
@@ -234,11 +235,11 @@ struct ProfileBar: View {
             Spacer()
         }
         .padding(.horizontal, 16).padding(.vertical, 10)
-        .alert(s.asking == "new" ? T("New profile") : T("Rename profile"), isPresented: Binding(get: { s.asking != nil }, set: { if !$0 { s.asking = nil } })) {
+        .alert(s.asking == "new" ? T("New profile") : s.asking == "copy" ? T("Copy profile") : T("Rename profile"), isPresented: Binding(get: { s.asking != nil }, set: { if !$0 { s.asking = nil } })) {
             TextField("", text: $s.text)
-            Button(s.asking == "new" ? T("Create") : T("Rename")) { save() }
+            Button(s.asking == "rename" ? T("Rename") : T("Create")) { save() }
             Button(T("Cancel"), role: .cancel) {}
-        } message: { Text(s.asking == "new" ? T("What is the game or program called?") : T("New name for the profile:")) }
+        } message: { Text(s.asking == "rename" ? T("New name for the profile:") : T("What is the game or program called?")) }
         .alert(Tr.f("Delete profile {}?", J.s(st.prof?["name"]) ?? ""), isPresented: $s.confirmDelete) {
             Button(T("Delete"), role: .destructive) {
                 Model.profiles.remove(at: st.profIndex); st.profIndex = max(0, st.profIndex - 1); st.persist(T("Profile deleted"))
@@ -251,8 +252,8 @@ struct ProfileBar: View {
         guard !name.isEmpty else { return }
         let exists = Model.profiles.enumerated().contains { $0.offset != (s.asking == "rename" ? st.profIndex : -1) && (J.s($0.element["name"]) ?? "").lowercased() == name.lowercased() }
         if exists { st.show(T("A profile with that name already exists")); return }
-        if s.asking == "new" {
-            Model.profiles.append(["name": name, "apps": [Any](), "binds": Dict()])
+        if s.asking != "rename" {
+            Model.profiles.append(Model.newProfile(name, from: s.asking == "copy" ? st.prof : nil))
             st.profIndex = Model.profiles.count - 1; st.tab = "programs"
             st.persist(T("Profile created – choose its programs under Programs"))
         } else { st.update { $0["name"] = name }; st.persist(T("Renamed")) }

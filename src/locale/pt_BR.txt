@@ -403,3 +403,4 @@ Repetir até eu apertar de novo
 Um toque inicia, o próximo para
 Pausa entre repetições (ms)
 Tempo de espera antes de a macro recomeçar. 1000 ms = 1 segundo.
+Copiar perfil

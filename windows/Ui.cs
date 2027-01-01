@@ -301,6 +301,7 @@ class MainForm : Form {
         profCombo.SelectedIndexChanged += (s, e) => { if (profCombo.SelectedIndex >= 0 && profCombo.SelectedIndex != profIndex) { profIndex = profCombo.SelectedIndex; shiftLayer = false; Rebuild(); } };
         tf.Controls.Add(profCombo);
         tf.Controls.Add(TopBtn("＋", Tr.T("New profile"), NewProfile));
+        tf.Controls.Add(TopBtn("⧉", Tr.T("Copy profile"), CopyProfile));
         tf.Controls.Add(TopBtn("✎", Tr.T("Rename profile"), RenameProfile));
         if (tab == "buttons" && Prof != null) topbar.Controls.Add(ResetButton());
         tf.Controls.Add(TopBtn("🗑", Tr.T("Delete profile"), DeleteProfile));
@@ -335,7 +336,7 @@ class MainForm : Form {
         if (fn != null) b.Click += (s, e) => fn();
         return b;
     }
-    static readonly Dictionary<string, string> Glyphs = new Dictionary<string, string> { {"＋", "\uE710"}, {"✎", "\uE70F"}, {"🗑", "\uE74D"}, {"☰", "\uE700"}, {"↺", "\uE7A7"}, {"−", "\uE738"} };
+    static readonly Dictionary<string, string> Glyphs = new Dictionary<string, string> { {"＋", "\uE710"}, {"⧉", "\uE8C8"}, {"✎", "\uE70F"}, {"🗑", "\uE74D"}, {"☰", "\uE700"}, {"↺", "\uE7A7"}, {"−", "\uE738"} };
     /// <summary>The symbol before a button's name.</summary>
     static string SignOf(string src) {
         switch (src) { case "XUpScroll": return "\uE74A"; case "XDownScroll": return "\uE74B"; case "XLeftScroll": return "\uE76B"; case "XRightScroll": return "\uE76C"; case "BTN_MIDDLE": return "\uE962"; case "BTN_SIDE": return "\uE72B"; case "BTN_EXTRA": return "\uE72A"; }
@@ -763,12 +764,17 @@ class MainForm : Form {
     }
 
     // ---------------- profiles ----------------
-    void NewProfile() {
-        string name = InputBox.Ask(this, Tr.T("New profile"), Tr.T("What is the game or program called?"), "", Tr.T("Create"));
+    void NewProfile() { AddProfile(null); }
+    void CopyProfile() { if (Prof != null) AddProfile(Prof); }
+    void AddProfile(Dictionary<string, object> source) {
+        string name = InputBox.Ask(this, Tr.T(source != null ? "Copy profile" : "New profile"), Tr.T("What is the game or program called?"), "", Tr.T("Create"));
         if (string.IsNullOrWhiteSpace(name)) return;
         name = name.Trim();
         if (Model.Profiles.Any(o => string.Equals(Model.Name(o), name, StringComparison.OrdinalIgnoreCase))) { ShowToast(Tr.T("A profile with that name already exists")); return; }
-        Model.Profiles.Add(J.Obj("name", name, "apps", new List<object>(), "binds", new Dictionary<string, object>()));
+        // a copy has all the buttons, but its own programs: two profiles for the same program would fight
+        var made = source != null ? J.D(Json.Clone(source)) : J.Obj("binds", new Dictionary<string, object>());
+        made.Remove("everywhere"); made.Remove("off"); made["name"] = name; made["apps"] = new List<object>();
+        Model.Profiles.Add(made);
         profIndex = Model.Profiles.Count - 1; tab = "programs";
         Persist(Tr.T("Profile created – choose its programs under Programs")); Rebuild();
     }

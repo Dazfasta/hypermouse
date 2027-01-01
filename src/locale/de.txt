@@ -403,3 +403,4 @@ Wiederholen, bis ich erneut drücke
 Ein Druck startet, der nächste stoppt
 Pause zwischen Durchgängen (ms)
 Wartezeit, bevor das Makro neu beginnt. 1000 ms = 1 Sekunde.
+Profil kopieren

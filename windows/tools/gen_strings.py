@@ -7,6 +7,8 @@ import hm_i18n as i
 
 L = ["sv", "de", "es", "fr", "pl", "pt_BR", "ru"]
 WIN = {
+ 'Colours from the wallpaper': ["Färger från bakgrundsbilden", "Farben aus dem Hintergrundbild", "Colores del fondo de pantalla", "Couleurs du fond d'écran", "Kolory z tapety", "Cores do papel de parede", "Цвета из обоев"],
+ 'The window and its buttons take the colours of your wallpaper': ["Fönstret och knapparna får samma färger som din bakgrund", "Das Fenster und die Tasten nehmen die Farben deines Hintergrunds an", "La ventana y sus botones toman los colores de tu fondo", "La fenêtre et ses boutons prennent les couleurs de votre fond d'écran", "Okno i przyciski przyjmują kolory tapety", "A janela e os botões usam as cores do seu papel de parede", "Окно и кнопки принимают цвета ваших обоев"],
  "DPI up button": ["DPI upp-knapp", "DPI-hoch-Taste", "Botón subir DPI", "Bouton DPI +", "Przycisk DPI w górę", "Botão aumentar DPI", "Кнопка DPI вверх"],
  "DPI down button": ["DPI ner-knapp", "DPI-runter-Taste", "Botón bajar DPI", "Bouton DPI −", "Przycisk DPI w dół", "Botão diminuir DPI", "Кнопка DPI вниз"],
  "DPI button": ["DPI-knapp", "DPI-Taste", "Botón DPI", "Bouton DPI", "Przycisk DPI", "Botão DPI", "Кнопка DPI"],
@@ -159,6 +161,8 @@ MAC = {
 }
 
 WIN_IT = {
+    "Colours from the wallpaper": "Colori dallo sfondo",
+    "The window and its buttons take the colours of your wallpaper": "La finestra e i pulsanti prendono i colori del tuo sfondo",
     "DPI up button": "Pulsante DPI su",
     "DPI down button": "Pulsante DPI giù",
     "DPI button": "Pulsante DPI",

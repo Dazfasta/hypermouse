@@ -976,6 +976,7 @@ class Win(Adw.ApplicationWindow):
         self.combo.connect("notify::selected", self.on_profile_selected)
         pbar.append(self.combo)
         for icon, tip, fn in (("list-add-symbolic", _("New profile"), self.on_new_profile),
+                              ("edit-copy-symbolic", _("Copy profile"), self.on_copy_profile),
                               ("document-edit-symbolic", _("Rename profile"), self.on_rename_profile),
                               ("user-trash-symbolic", _("Delete profile"), self.on_delete_profile)):
             b = Gtk.Button(icon_name=icon, tooltip_text=tip)
@@ -1706,15 +1707,22 @@ class Win(Adw.ApplicationWindow):
         d.choose(self, None, done)
         entry.grab_focus()
 
-    def on_new_profile(self, *_p):
+    def on_new_profile(self, *_p, source=None):
         def create(name, apps):
             if any(p["name"].lower() == name.lower() for p in self.profiles):
                 self.toast.add_toast(Adw.Toast(title=_("A profile with that name already exists")))
                 return
-            self.profiles.append({"name": name, "apps": list(apps or []), "binds": {}})
+            # a copy has all the buttons, but its own programs: two profiles for the same program would fight
+            new = {k: v for k, v in json.loads(json.dumps(source or {})).items() if k not in ("everywhere", "off")}
+            new.update(name=name, apps=list(apps or []))
+            new.setdefault("binds", {})
+            self.profiles.append(new)
             self.fill_profiles(len(self.profiles) - 1)
             self.persist(_("Profile created – choose its programs under Programs"))
-        self.ask_text(_("New profile"), _("What is the game or program called?"), "", _("Create"), create)
+        self.ask_text(_("Copy profile") if source else _("New profile"), _("What is the game or program called?"), "", _("Create"), create)
+
+    def on_copy_profile(self, *_p):
+        self.on_new_profile(source=self.prof)
 
     def on_rename_profile(self, *_p):
         def rename(name, _apps):

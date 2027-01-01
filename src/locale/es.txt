@@ -403,3 +403,4 @@ Repetir hasta que vuelva a pulsar
 Una pulsación lo inicia, la siguiente lo detiene
 Pausa entre repeticiones (ms)
 Tiempo de espera antes de que la macro vuelva a empezar. 1000 ms = 1 segundo.
+Copiar perfil

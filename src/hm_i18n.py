@@ -323,6 +323,7 @@ SV = {
     'One press starts it, the next press stops it': 'Ett tryck startar, nästa tryck stoppar',
     'Pause between rounds (ms)': 'Paus mellan varven (ms)',
     'Wait time before the macro starts over. 1000 ms = 1 second.': 'Väntetid innan makrot börjar om. 1000 ms = 1 sekund.',
+    'Copy profile': 'Kopiera profilen',
 }
 KEYS = list(SV)  # the English texts, in the order used by the files in locale/
 LOCALE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "locale")

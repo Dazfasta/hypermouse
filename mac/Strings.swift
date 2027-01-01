@@ -406,8 +406,11 @@ enum Strings {
     "One press starts it, the next press stops it",
     "Pause between rounds (ms)",
     "Wait time before the macro starts over. 1000 ms = 1 second.",
+    "Copy profile",
   ]
   static let platform: [String: [String: String]] = [
+    "Colours from the wallpaper": ["sv": "Färger från bakgrundsbilden", "de": "Farben aus dem Hintergrundbild", "es": "Colores del fondo de pantalla", "fr": "Couleurs du fond d'écran", "pl": "Kolory z tapety", "pt_BR": "Cores do papel de parede", "ru": "Цвета из обоев"],
+    "The window and its buttons take the colours of your wallpaper": ["sv": "Fönstret och knapparna får samma färger som din bakgrund", "de": "Das Fenster und die Tasten nehmen die Farben deines Hintergrunds an", "es": "La ventana y sus botones toman los colores de tu fondo", "fr": "La fenêtre et ses boutons prennent les couleurs de votre fond d'écran", "pl": "Okno i przyciski przyjmują kolory tapety", "pt_BR": "A janela e os botões usam as cores do seu papel de parede", "ru": "Окно и кнопки принимают цвета ваших обоев"],
     "DPI up button": ["sv": "DPI upp-knapp", "de": "DPI-hoch-Taste", "es": "Botón subir DPI", "fr": "Bouton DPI +", "pl": "Przycisk DPI w górę", "pt_BR": "Botão aumentar DPI", "ru": "Кнопка DPI вверх"],
     "DPI down button": ["sv": "DPI ner-knapp", "de": "DPI-runter-Taste", "es": "Botón bajar DPI", "fr": "Bouton DPI −", "pl": "Przycisk DPI w dół", "pt_BR": "Botão diminuir DPI", "ru": "Кнопка DPI вниз"],
     "DPI button": ["sv": "DPI-knapp", "de": "DPI-Taste", "es": "Botón DPI", "fr": "Bouton DPI", "pl": "Przycisk DPI", "pt_BR": "Botão DPI", "ru": "Кнопка DPI"],
@@ -860,6 +863,7 @@ enum Strings {
       "Ett tryck startar, nästa tryck stoppar",
       "Paus mellan varven (ms)",
       "Väntetid innan makrot börjar om. 1000 ms = 1 sekund.",
+      "Kopiera profilen",
     ],
     "de": [
       "Standard",
@@ -1267,6 +1271,7 @@ enum Strings {
       "Ein Druck startet, der nächste stoppt",
       "Pause zwischen Durchgängen (ms)",
       "Wartezeit, bevor das Makro neu beginnt. 1000 ms = 1 Sekunde.",
+      "Profil kopieren",
     ],
     "es": [
       "Predeterminado",
@@ -1674,6 +1679,7 @@ enum Strings {
       "Una pulsación lo inicia, la siguiente lo detiene",
       "Pausa entre repeticiones (ms)",
       "Tiempo de espera antes de que la macro vuelva a empezar. 1000 ms = 1 segundo.",
+      "Copiar perfil",
     ],
     "fr": [
       "Par défaut",
@@ -2081,6 +2087,7 @@ enum Strings {
       "Un appui démarre, le suivant arrête",
       "Pause entre les répétitions (ms)",
       "Temps d'attente avant que la macro recommence. 1000 ms = 1 seconde.",
+      "Copier le profil",
     ],
     "it": [
       "Predefinito",
@@ -2488,6 +2495,7 @@ enum Strings {
       "Una pressione avvia, la successiva ferma",
       "Pausa tra le ripetizioni (ms)",
       "Attesa prima che la macro ricominci. 1000 ms = 1 secondo.",
+      "Copia profilo",
     ],
     "pl": [
       "Domyślnie",
@@ -2895,6 +2903,7 @@ enum Strings {
       "Jedno naciśnięcie uruchamia, następne zatrzymuje",
       "Przerwa między powtórzeniami (ms)",
       "Czas oczekiwania, zanim makro zacznie od nowa. 1000 ms = 1 sekunda.",
+      "Kopiuj profil",
     ],
     "pt_BR": [
       "Padrão",
@@ -3302,6 +3311,7 @@ enum Strings {
       "Um toque inicia, o próximo para",
       "Pausa entre repetições (ms)",
       "Tempo de espera antes de a macro recomeçar. 1000 ms = 1 segundo.",
+      "Copiar perfil",
     ],
     "ru": [
       "По умолчанию",
@@ -3709,6 +3719,7 @@ enum Strings {
       "Одно нажатие запускает, следующее останавливает",
       "Пауза между повторами (мс)",
       "Время ожидания перед повтором макроса. 1000 мс = 1 секунда.",
+      "Копировать профиль",
     ],
   ]
   static let names: [(String, String)] = [("en", "English"), ("sv", "Svenska"), ("de", "Deutsch"), ("es", "Español"), ("fr", "Français"), ("it", "Italiano"), ("pl", "Polski"), ("pt_BR", "Português (Brasil)"), ("ru", "Русский")]

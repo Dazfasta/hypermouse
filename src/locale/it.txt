@@ -403,3 +403,4 @@ Ripeti finché non premo di nuovo
 Una pressione avvia, la successiva ferma
 Pausa tra le ripetizioni (ms)
 Attesa prima che la macro ricominci. 1000 ms = 1 secondo.
+Copia profilo
