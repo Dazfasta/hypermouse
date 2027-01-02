@@ -222,8 +222,23 @@ static class Keys2 {
 }
 
 static class Model {
-    public const string Version = "1.2.11";
-    public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Hypermouse");
+    public const string Version = "1.2.12";
+    static readonly string AppData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Hypermouse");
+    public static readonly string Dir = FindDir();
+    // A file called portable.txt next to the exe: everything is saved in that folder instead of AppData.
+    static string FindDir() {
+        string here = AppDomain.CurrentDomain.BaseDirectory;
+        // Windows hides file endings, so a new "portable.txt" easily becomes portable.txt.txt
+        if (!File.Exists(Path.Combine(here, "portable.txt")) && !File.Exists(Path.Combine(here, "portable.txt.txt"))) return AppData;
+        try {
+            string probe = Path.Combine(here, "hypermouse-write-test.tmp");
+            File.WriteAllText(probe, ""); File.Delete(probe);
+            // the first time: bring the profiles that are already on this computer
+            string mine = Path.Combine(here, "profiles.json"), old = Path.Combine(AppData, "profiles.json");
+            if (!File.Exists(mine) && File.Exists(old)) File.Copy(old, mine);
+            return here;
+        } catch (Exception) { return AppData; }   // a folder we may not write in, like Program Files
+    }
     public static readonly string Store = Path.Combine(Dir, "profiles.json");
     public static readonly string Backups = Path.Combine(Dir, "backups");
     public static readonly string[] Sources = { "KEY_1", "KEY_2", "KEY_3", "KEY_4", "KEY_5", "KEY_6", "KEY_7", "KEY_8", "KEY_9", "KEY_0", "KEY_MINUS", "KEY_EQUAL" };

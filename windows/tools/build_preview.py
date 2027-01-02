@@ -19,7 +19,7 @@ changes = {
         "Intercept.Start();": "", "Engine.Start();": "", "Engine.Shutdown();": "",
         "Native.UnregisterHotKey(Handle, HotkeyId);": "",
         "Native.RegisterHotKey(Handle, HotkeyId, mods, k.Vk);": "return;",
-        "l.Click += (s, e) => InstallInterception(l);": "l.Enabled = false;",
+        "b.Click += (s, e) => InstallInterception();": "b.Enabled = false;",
         "Switch(Autostart, on => { Autostart = on; })": "new Toggle { Enabled = false }",
         "updTimer.Start();": "",
         "updStarted = true; CheckUpdate(false);": "updStarted = true;",

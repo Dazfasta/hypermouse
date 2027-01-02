@@ -99,9 +99,11 @@ Simple by default – everything extra lives behind **Settings → Advanced feat
 1. Download **[Hypermouse-Windows.zip](https://github.com/Dazfasta/hypermouse/releases/latest/download/Hypermouse-Windows.zip)** and unzip it anywhere.
 2. Run **Hypermouse.exe**. No installer and no admin rights needed – it lives in the tray.
 
+**Portable:** put an empty file named `portable.txt` next to Hypermouse.exe and start it again. Profiles and settings are then saved in that folder instead of `%APPDATA%`.
+
 Windows SmartScreen may warn because the app is new and unsigned: click **More info → Run anyway**.
 Mice whose side buttons send *keyboard keys* (many MMO and budget mice) need the free
-Interception driver – Hypermouse offers to install it under **Settings → Mice**.
+Interception driver – Hypermouse tells you on the first page and installs it with one click.
 
 ### macOS 13 or newer (Apple silicon and Intel)
 

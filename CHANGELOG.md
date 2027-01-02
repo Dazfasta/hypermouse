@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.12
+
+- **Windows, portable mode:** put an empty file named `portable.txt` next to Hypermouse.exe, and profiles and settings are saved in that folder instead of AppData. The profiles you already have are copied there the first time
+- **Windows, mice with many side buttons:** the first page now tells you right away that the side buttons need a free add-on, with a button that installs it. Before, you had to find it in Settings. Your mouse doesn't need it? Click Not needed and the bar is gone
+- Windows: if the add-on was already on the computer, Hypermouse said "Could not install". Now it just starts using it, without a restart
+
 ## 1.2.11
 
 - **Copy a profile:** the new button next to + makes a new profile with all the buttons you have already set. Choose its programs and change only what

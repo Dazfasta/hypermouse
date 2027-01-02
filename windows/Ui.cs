@@ -402,6 +402,7 @@ class MainForm : Form {
     void FillPage() {
         page.SuspendLayout(); page.Controls.Clear();
         if (newVer != null) UpdateRow(Tr.F("Hypermouse {} is available", newVer), true);
+        if (tab == "buttons") AddonRow();
         if (tab == "buttons") ButtonsPage(); else if (tab == "programs") ProgramsPage(); else SettingsPage();
         Center(); page.ResumeLayout(); content.PerformLayout();     // the rows get their width first, or the page is counted too tall
     }
@@ -442,7 +443,7 @@ class MainForm : Form {
         foreach (var e in Model.Extra) if (e[0] != hs) MakeRow(e[0], Tr.T(e[1]), layer);
         Gap();
         Heading(Tr.T("Side buttons 1–12 (MMO mice)"));
-        if (Intercept.Status != "ok") Desc(Tr.T("Side buttons 1–12 (MMO mice) need the free Interception driver on Windows.") + " " + Tr.T("See Settings → Mice."));
+        if (Intercept.Status != "ok" && !AddonShown) Desc(Tr.T("Side buttons 1–12 (MMO mice) need the free Interception driver on Windows.") + " " + Tr.T("See Settings → Mice."));
         else if (Intercept.Enabled.Count == 0) Desc(Tr.T("Switch on your mouse's side keypad under Settings → Mice."));
         if (side) for (int i = 0; i < 12; i++) if (Model.Sources[i] != hs) MakeRow(Model.Sources[i], Tr.F("Button {}", i + 1), layer);
         var others = OtherKeys(p);
@@ -602,8 +603,7 @@ class MainForm : Form {
             Desc(Tr.T("Normal mouse buttons, the wheel and back/forward work on every mouse without anything extra.") + " " +
                  Tr.T("Side buttons 1–12 (MMO mice) need the free Interception driver on Windows.") + " " +
                  Tr.T("Hypermouse can install it for you (needs administrator rights and a restart)."));
-            var l = Th.Button(Tr.T("Install…"), true);
-            l.Click += (s, e) => InstallInterception(l);
+            var l = AddonButton();
             MouseRows();
             AddRow("Interception", Intercept.Status == "nodriver" ? Tr.T("Restart Windows to finish the installation") : Tr.T("Not installed")).Add(l);
         }
@@ -680,10 +680,47 @@ class MainForm : Form {
     }
 
     // ---------------- side-button driver (Interception, by Francisco Lopes, LGPL-3.0 for non-commercial use) ----------------
-    void InstallInterception(Button b) {
+    bool addonBusy;      // downloading and installing right now
+    // Mice known to have a whole keypad on the side. Any other mouse gets the question instead.
+    static readonly System.Text.RegularExpressions.Regex manyButtons = new System.Text.RegularExpressions.Regex(@"\bnaga\b|scimitar|\bg600\b|aerox 9",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    static string ManyButtons { get { return Mice.Known.Values.FirstOrDefault(n => manyButtons.IsMatch(n)); } }
+    static string AddonKey { get { return ManyButtons != null ? "addon_hidden_known" : "addon_hidden"; } }
+    bool AddonShown { get { return Intercept.Status != "ok" && (addonBusy || Intercept.Status == "nodriver" || !J.B(Model.Setting(AddonKey), false)); } }
+    Button AddonButton() {
+        var b = Th.Button(addonBusy ? Tr.T("Downloading…") : Tr.T("Install…"), true); b.Enabled = !addonBusy;
+        b.Click += (s, e) => InstallInterception();
+        return b;
+    }
+    /// The bar at the top of the first page: side buttons need the driver before they can be used.
+    void AddonRow() {
+        if (!AddonShown) return;
+        if (Intercept.Status == "nodriver" && !addonBusy) {
+            var again = Th.Button(Tr.T("Restart…"), true);
+            again.Click += (s, e) => AskRestart();
+            AddRow(Tr.T("Restart Windows to finish the installation"), Tr.T("After that the side buttons work.")).Add(again);
+            return;
+        }
+        string name = ManyButtons, key = AddonKey;
+        var r = AddRow(name != null ? Tr.F("Install this first: {} needs a free add-on for its side buttons", name) : Tr.T("Does your mouse have many buttons on the side, like 12?"),
+            name != null ? Tr.T("Hypermouse installs it for you. Windows asks for permission, then you restart the computer once.")
+                         : Tr.T("Then install the free add-on first, or the side buttons won't work. Other mice don't need it."));
+        r.Add(AddonButton());
+        if (addonBusy) return;
+        var no = Th.Button(Tr.T("Not needed"), false);
+        new ToolTip().SetToolTip(no, Tr.T("Hides this. You can still install it under Settings → Mice."));
+        no.Click += (s, e) => { Model.Settings[key] = true; SaveQuiet(); Rebuild(); };
+        r.Add(no);
+    }
+    void AskRestart() {
+        if (MessageBox.Show(this, Tr.T("Done. Restart Windows now to switch on the side buttons?"), "Hypermouse", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            Process.Start(new ProcessStartInfo("shutdown.exe", "/r /t 5") { UseShellExecute = false, CreateNoWindow = true });
+    }
+    void InstallInterception() {
+        if (addonBusy) return;
         if (MessageBox.Show(this, Tr.T("Hypermouse will download the free Interception driver from its official page (github.com/oblitum/Interception) and install it. Windows asks for administrator rights. Restart Windows afterwards.") +
             "\n\n" + Tr.T("Continue?"), "Hypermouse", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
-        b.Enabled = false; b.Text = Tr.T("Downloading…");
+        addonBusy = true; Rebuild();
         var t = new Thread(() => {
             string err = null;
             try {
@@ -695,16 +732,21 @@ class MainForm : Form {
                 using (var wc = new System.Net.WebClient()) wc.DownloadFile("https://github.com/oblitum/Interception/releases/download/v1.0.1/Interception.zip", zip);
                 System.IO.Compression.ZipFile.ExtractToDirectory(zip, dir);
                 string root = Path.Combine(dir, "Interception");
-                File.Copy(Path.Combine(root, "library", "x64", "interception.dll"), Path.Combine(Model.Dir, "interception.dll"), true);
+                string dll = Path.Combine(Model.Dir, "interception.dll");
+                if (!File.Exists(dll)) File.Copy(Path.Combine(root, "library", "x64", "interception.dll"), dll);      // (it may be in use)
+                Invoke(new Action(Intercept.Start));
+                if (Intercept.Status == "ok") {        // the driver was here already, from another program or an earlier Hypermouse: nothing to install, no restart
+                    BeginInvoke(new Action(() => { addonBusy = false; Rebuild(); ShowToast(Tr.T("Saved")); }));
+                    return;
+                }
                 var psi = new ProcessStartInfo(Path.Combine(root, "command line installer", "install-interception.exe"), "/install") { Verb = "runas", UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden };
                 var pr = Process.Start(psi); pr.WaitForExit();
                 if (pr.ExitCode != 0) err = Tr.F("exit {}", pr.ExitCode);
             } catch (Exception ex) { err = ex.Message; }
             BeginInvoke(new Action(() => {
-                if (err != null) { b.Enabled = true; b.Text = Tr.T("Install…"); ShowToast(Tr.F("Could not install: {}", err)); return; }
-                Intercept.Status = "nodriver"; Rebuild();
-                if (MessageBox.Show(this, Tr.T("Done. Restart Windows now to switch on the side buttons?"), "Hypermouse", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
-                    Process.Start(new ProcessStartInfo("shutdown.exe", "/r /t 5") { UseShellExecute = false, CreateNoWindow = true });
+                addonBusy = false;
+                if (err != null) { Rebuild(); ShowToast(Tr.F("Could not install: {}", err)); return; }
+                Intercept.Status = "nodriver"; Rebuild(); AskRestart();
             }));
         }) { IsBackground = true };
         t.Start();
@@ -754,7 +796,7 @@ class MainForm : Form {
         string vp = Mice.Moved(data);
         if (vp == null) return;
         Model.Settings["mice"] = Mice.Known.Select(x => (object)(x.Key + "|" + x.Value)).ToList(); SaveQuiet();
-        ShowToast(Tr.F("Found mouse: {}", Mice.Known[vp])); if (tab == "settings") Rebuild();
+        ShowToast(Tr.F("Found mouse: {}", Mice.Known[vp])); if (tab == "settings" || (tab == "buttons" && AddonShown)) Rebuild();
     }
     void KeypadSeen(string id) {
         if (seenKeypads.Contains(id) || Intercept.Keyboards.Contains(id)) return;

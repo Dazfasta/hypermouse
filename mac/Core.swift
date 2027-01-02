@@ -115,7 +115,7 @@ enum Keys {
 
 // ---------- model ----------
 enum Model {
-    static let version = "1.2.11"
+    static let version = "1.2.12"
     /// A copy has all the buttons, but its own programs: two profiles for the same program would fight.
     static func newProfile(_ name: String, from source: Dict? = nil) -> Dict {
         var made = source ?? ["binds": Dict()]
